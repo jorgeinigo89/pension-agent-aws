@@ -2,8 +2,8 @@ from aws_cdk import CfnOutput, Duration, Stack
 from aws_cdk import aws_iam as iam
 from constructs import Construct
 
-# GitHub owner/repo that is allowed to deploy
-GITHUB_REPO = "jorgeinigo89/pension-agent-aws"
+# Exact OIDC subject GitHub sends for this repo and branch (includes owner and repo IDs).
+GITHUB_SUB = "repo:jorgeinigo89@35605818/pension-agent-aws@1485397802:ref:refs/heads/main"
 
 
 class GithubOidcStack(Stack):
@@ -26,11 +26,9 @@ class GithubOidcStack(Stack):
                 provider.open_id_connect_provider_arn,
                 conditions={
                     "StringEquals": {
-                        "token.actions.githubusercontent.com:aud": "sts.amazonaws.com"
-                    },
-                    "StringLike": {
-                        "token.actions.githubusercontent.com:sub": f"repo:{GITHUB_REPO}:ref:refs/heads/main"
-                    },
+                        "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+                        "token.actions.githubusercontent.com:sub": GITHUB_SUB,
+                    }
                 },
                 assume_role_action="sts:AssumeRoleWithWebIdentity",
             ),

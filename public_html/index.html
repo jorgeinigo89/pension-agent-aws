@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Roll - Coming Soon</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="logo_green.png">
+    <link rel="apple-touch-icon" href="logo_green.png">
+    <link rel="shortcut icon" href="logo_green.png">
+    <!-- DM Sans — closest freely available match to epoch.ai's Messina Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        /* ── Epoch-style font stack ── */
+        :root {
+            --font-sans: "DM Sans", "Messina Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+            --font-serif: "DM Serif Display", "Messina Serif", Georgia, serif;
+        }
+
+        /* ── Light mode ── */
+        [data-theme="light"] {
+            --bg:          #f2f4f8;
+            --surface:     #ffffff;
+            --surface-soft:#e8ecf2;
+            --text:        #0b0d12;
+            --text-muted:  #5a6478;
+            --line:        #c8cdd8;
+            --accent:      rgb(15, 224, 130);
+            --accent-soft: rgba(15, 224, 130, 0.12);
+        }
+
+        /* ── Dark mode ── */
+        [data-theme="dark"] {
+            --bg:          #0b0d12;
+            --surface:     #11151d;
+            --surface-soft:#171c27;
+            --text:        #f2f4f8;
+            --text-muted:  #97a0b2;
+            --line:        #1e2535;
+            --accent:      rgb(15, 224, 130);
+            --accent-soft: rgba(15, 224, 130, 0.15);
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--font-sans);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            letter-spacing: 0.01em;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1rem 4rem;
+        }
+
+        .language-switcher {
+            position: fixed;
+            top: 1.1rem;
+            left: 1.25rem;
+            z-index: 999;
+            display: flex;
+            gap: 0.25rem;
+            padding: 0.25rem;
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 100px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+        .language-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.35rem 0.5rem;
+            border: 0;
+            border-radius: 100px;
+            background: transparent;
+            color: var(--text-muted);
+            cursor: pointer;
+            font: 600 0.72rem var(--font-sans);
+        }
+        .language-btn.active {
+            background: var(--accent-soft);
+            color: var(--text);
+        }
+        .flag {
+            display: inline-block;
+            width: 1.25rem;
+            height: 0.85rem;
+            border-radius: 2px;
+            box-shadow: 0 0 0 1px rgba(0,0,0,0.2);
+            position: relative;
+            overflow: hidden;
+        }
+        .flag-mx {
+            background: linear-gradient(90deg, #006847 0 33.33%, #fff 33.33% 66.66%, #ce1126 66.66%);
+        }
+        .flag-mx::after {
+            content: "";
+            position: absolute;
+            width: 0.2rem;
+            height: 0.2rem;
+            background: #9b7b35;
+            border-radius: 50%;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+        }
+        .flag-us {
+            background: repeating-linear-gradient(to bottom, #b22234 0 0.13rem, #fff 0.13rem 0.26rem);
+        }
+        .flag-us::before {
+            content: "";
+            position: absolute;
+            width: 0.58rem;
+            height: 0.46rem;
+            left: 0;
+            top: 0;
+            background: #3c3b6e;
+        }
+
+        /* ── Theme toggle button ── */
+        .theme-toggle {
+            position: fixed;
+            top: 1.1rem;
+            right: 1.25rem;
+            z-index: 999;
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 100px;
+            width: 42px;
+            height: 42px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+        .theme-toggle:hover {
+            background: var(--surface-soft);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+        .theme-toggle .icon-sun,
+        .theme-toggle .icon-moon {
+            font-size: 1rem;
+            color: var(--text-muted);
+            transition: color 0.2s;
+        }
+        [data-theme="dark"]  .theme-toggle .icon-sun  { display: block; }
+        [data-theme="dark"]  .theme-toggle .icon-moon { display: none;  }
+        [data-theme="light"] .theme-toggle .icon-sun  { display: none;  }
+        [data-theme="light"] .theme-toggle .icon-moon { display: block; }
+        .theme-toggle:hover .icon-sun,
+        .theme-toggle:hover .icon-moon { color: var(--accent); }
+
+        /* ── Logo at top ── */
+        .page-logo {
+            font-family: var(--font-sans);
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            margin-bottom: 3rem;
+        }
+        .page-logo img { width: 36px; height: 36px; }
+        .page-logo span {
+            color: var(--accent);
+            font-family: var(--font-sans);
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            font-size: 2rem;
+        }
+
+        /* ── Coming Soon banner ── */
+        .coming-soon-banner {
+            background: var(--accent-soft);
+            border: 1px solid var(--accent);
+            border-radius: 16px;
+            padding: 3rem 2.5rem;
+            text-align: center;
+            width: 100%;
+            max-width: 580px;
+            margin-bottom: 2rem;
+        }
+        .coming-soon-banner .cs-icon {
+            font-size: 2.6rem;
+            color: var(--accent);
+            margin-bottom: 1rem;
+        }
+        .coming-soon-banner h1 {
+            font-family: var(--font-serif);
+            font-size: 1.9rem;
+            font-weight: 500;
+            color: var(--text);
+            letter-spacing: -0.02em;
+            line-height: 1.15;
+            margin-bottom: 0.6rem;
+        }
+        .coming-soon-banner p {
+            font-family: var(--font-sans);
+            color: var(--text-muted);
+            font-size: 1rem;
+            font-weight: 400;
+            line-height: 1.6;
+            letter-spacing: 0.01em;
+        }
+        .chat-cta {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+            margin-top: 1.6rem;
+            padding: 0.8rem 1.8rem;
+            background: var(--accent);
+            color: #0b0d12;
+            font-family: var(--font-sans);
+            font-weight: 600;
+            font-size: 0.95rem;
+            border-radius: 80px;
+            letter-spacing: 0.02em;
+            transition: opacity 0.2s, transform 0.1s;
+        }
+        .chat-cta:hover { opacity: 0.88; }
+        .chat-cta:active { transform: scale(0.98); }
+
+        /* ── Quick calculator ── */
+        .quick-calc {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            padding: 2.5rem 2rem;
+            width: 100%;
+            max-width: 480px;
+        }
+        .quick-calc h3 {
+            font-family: var(--font-sans);
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: var(--accent);
+            margin-bottom: 1.5rem;
+            text-align: center;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+        .quick-calc .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            margin-bottom: 1.1rem;
+        }
+        .quick-calc label {
+            font-family: var(--font-sans);
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+        }
+        .quick-calc input {
+            background: var(--surface-soft);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            color: var(--text);
+            font-family: var(--font-sans);
+            font-size: 1rem;
+            padding: 0.65rem 1rem;
+            width: 100%;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .quick-calc input:focus { border-color: var(--accent); }
+        .quick-calc input[type="number"]::-webkit-inner-spin-button { opacity: 0.4; }
+        .quick-calc .input-with-currency { position: relative; }
+        .quick-calc .input-with-currency .currency-symbol {
+            position: absolute;
+            left: 0.9rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            pointer-events: none;
+        }
+        .quick-calc .input-with-currency input { padding-left: 1.8rem; }
+        .quick-calc .calculate-btn {
+            width: 100%;
+            margin-top: 0.5rem;
+            padding: 0.8rem;
+            background: var(--accent);
+            color: #0b0d12;
+            font-family: var(--font-sans);
+            font-weight: 600;
+            font-size: 0.95rem;
+            border: none;
+            border-radius: 80px;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.1s, background 0.15s;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+        .quick-calc .calculate-btn:hover { opacity: 0.88; }
+        .quick-calc .calculate-btn:active { transform: scale(0.98); }
+
+        /* ── Result card ── */
+        .calc-result {
+            display: none;
+            margin-top: 1.5rem;
+            background: var(--surface-soft);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 1.5rem;
+        }
+        .calc-result.visible { display: block; }
+        .calc-result h4 {
+            font-family: var(--font-sans);
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+            margin-bottom: 1rem;
+        }
+        .result-rows {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.9rem;
+        }
+        .result-cell { display: flex; flex-direction: column; gap: 0.2rem; }
+        .result-cell .rc-label { font-family: var(--font-sans); font-size: 0.72rem; font-weight: 400; letter-spacing: 0.01em; color: var(--text-muted); }
+        .result-cell .rc-value { font-family: var(--font-sans); font-size: 1.1rem; font-weight: 600; color: var(--accent); }
+        .calc-error {
+            display: none;
+            margin-top: 1rem;
+            color: #ff6b6b;
+            font-family: var(--font-sans);
+            font-size: 0.88rem;
+            text-align: center;
+        }
+        .calc-error.visible { display: block; }
+
+        /* ── Mobile (iOS/small screens) ── */
+        @media (max-width: 480px) {
+            body { padding: 3.5rem 0.85rem 3rem; }
+            .language-switcher { top: 0.7rem; left: 0.7rem; padding: 0.2rem; gap: 0.15rem; }
+            .theme-toggle { top: 0.7rem; right: 0.7rem; width: 36px; height: 36px; }
+            .language-btn { padding: 0.3rem 0.4rem; font-size: 0.65rem; }
+            .page-logo { margin-bottom: 2rem; }
+            .page-logo img { width: 28px; height: 28px; }
+            .page-logo span { font-size: 1.5rem; }
+            .coming-soon-banner { padding: 2rem 1.25rem; }
+            .coming-soon-banner h1 { font-size: 1.5rem; }
+            .quick-calc { padding: 1.75rem 1.25rem; }
+            .site-footer { font-size: 0.68rem; gap: 0.55rem 0.9rem; }
+        }
+
+
+        .site-footer {
+            width: 100%;
+            max-width: 580px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 0.7rem 1.5rem;
+            padding: 1.25rem 0 0;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            text-align: center;
+        }
+        .site-footer a { color: var(--text-muted); text-decoration: none; }
+        .site-footer a:hover { color: var(--accent); }
+        .footer-group { display: inline-flex; align-items: center; gap: 0.35rem; }
+        .footer-label { color: var(--text); font-weight: 600; }
+        .social-links { display: inline-flex; align-items: center; gap: 0.65rem; }
+        .social-links a { display: inline-flex; align-items: center; justify-content: center; width: 1.8rem; height: 1.8rem; border: 1px solid var(--line); border-radius: 50%; color: var(--text-muted); font-size: 0.95rem; line-height: 1; transition: color 0.2s, border-color 0.2s, background 0.2s; }
+        .social-links a:hover { border-color: var(--accent); background: var(--accent-soft); }
+        .social-links a i { display: block; }
+            .social-links .substack-icon { width: 0.8rem; height: 0.8rem; display: block; filter: grayscale(1) opacity(0.7); }
+        .social-links a:hover .substack-icon { filter: brightness(0) saturate(100%) invert(71%) sepia(89%) saturate(780%) hue-rotate(96deg) brightness(95%) contrast(90%); }
+        .copyright { flex-basis: 100%; }
+    </style>
+</head>
+<body>
+
+    <!-- Dark / Light mode toggle -->
+    <div class="language-switcher" role="group" aria-label="Language selector">
+        <button class="language-btn active" data-language="es" aria-label="Español" title="Español">
+            <span class="flag flag-mx" aria-hidden="true"></span> ES
+        </button>
+    </div>
+
+    <button class="theme-toggle" id="theme-toggle" aria-label="Toggle dark/light mode" title="Toggle theme">
+        <i class="fas fa-sun icon-sun"></i>
+        <i class="fas fa-moon icon-moon"></i>
+    </button>
+
+    <div class="page-logo">
+        <img src="logo_green.png" alt="Roll Logo">
+        <span>ROLL</span>
+    </div>
+
+    <!-- Coming Soon banner -->
+    <div class="coming-soon-banner">
+        <div class="cs-icon"><i class="fas fa-robot"></i></div>
+        <p data-i18n="description">I'm RollBot, your personal financial advisor. I'll help you find the best AFORE for your profile and guide you step by step, all the way to retirement.<br>Chat with RollBot to get started.</p>
+        <a href="chat.html" class="chat-cta" data-i18n="chatLink">
+            <i class="fas fa-comment-dots"></i>
+            Chat with RollBot
+        </a>
+    </div>
+
+    <footer class="site-footer">
+        <span class="footer-group"><span class="footer-label" data-i18n="contact">Contact</span><a href="ms-outlook://compose?to=contact%40chatroll.com.mx">contact@chatroll.com.mx</a></span>
+        <span class="footer-group"><span class="footer-label" data-i18n="location">Location</span>CDMX, Mexico</span>
+        <span class="footer-group"><span class="footer-label" data-i18n="followUs">Follow Us</span>
+            <span class="social-links">
+                <a href="https://github.com" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><i class="fab fa-github"></i></a>
+                <a href="https://substack.com" target="_blank" rel="noopener" aria-label="Substack" title="Substack"><img class="substack-icon" src="https://cdn.simpleicons.org/substack/FF6719" alt=""></a>
+                <a href="https://www.linkedin.com" target="_blank" rel="noopener" aria-label="LinkedIn" title="LinkedIn"><i class="fab fa-linkedin"></i></a>
+                <a href="https://www.instagram.com" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram"><i class="fab fa-instagram"></i></a>
+            </span>
+        </span>
+        <span class="copyright">© 2026 ChatRoll Retirement Solutions. <span data-i18n="rights">All rights reserved.</span></span>
+    </footer>
+
+    <script>
+        // ── Theme toggle ──────────────────────────────────────────
+        (function () {
+            const root   = document.documentElement;
+            const btn    = document.getElementById('theme-toggle');
+            const stored = localStorage.getItem('roll-theme');
+            // Apply stored or default (dark)
+            if (stored) root.setAttribute('data-theme', stored);
+
+            btn.addEventListener('click', function () {
+                const current = root.getAttribute('data-theme');
+                const next    = current === 'dark' ? 'light' : 'dark';
+                root.setAttribute('data-theme', next);
+                localStorage.setItem('roll-theme', next);
+            });
+        })();
+
+        (function () {
+            const translations = {
+                en: {
+                    description: "I'm RollBot, your personal financial advisor. I'll help you find the best AFORE for your profile and guide you step by step, all the way to retirement.<br>Chat with RollBot to get started.",
+                    chatLink: 'Chat with RollBot',
+                    title: 'Chat Roll - Coming Soon',
+                    contact: 'Contact',
+                    location: 'Location',
+                    followUs: 'Follow Us',
+                    rights: 'All rights reserved.'
+                },
+                es: {
+                    description: 'Soy RollBot, tu asesor financiero personal. Te ayudaré a encontrar la mejor AFORE para tu perfil y te guiaré paso a paso hasta tu jubilación.<br>Habla con RollBot para comenzar.',
+                    chatLink: 'Habla con RollBot',
+                    title: 'Chat Roll - Próximamente',
+                    contact: 'Contacto',
+                    location: 'Ubicación',
+                    followUs: 'Síguenos',
+                    rights: 'Todos los derechos reservados.'
+                }
+            };
+            const buttons = document.querySelectorAll('.language-btn');
+
+            function setLanguage(language) {
+                const copy = translations[language];
+                document.documentElement.lang = language;
+                document.title = copy.title;
+                document.querySelectorAll('[data-i18n]').forEach(element => {
+                    element.innerHTML = copy[element.dataset.i18n];
+                });
+                buttons.forEach(button => button.classList.toggle('active', button.dataset.language === language));
+                localStorage.setItem('roll-language', language);
+            }
+
+            buttons.forEach(button => button.addEventListener('click', () => setLanguage(button.dataset.language)));
+            setLanguage(localStorage.getItem('roll-language') || 'es');
+        })();
+    </script>
+</body>
+</html>

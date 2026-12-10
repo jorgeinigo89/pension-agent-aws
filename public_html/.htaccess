@@ -1,0 +1,3 @@
+RewriteEngine On
+
+RewriteRule ^chat/?$ chat.html [L]

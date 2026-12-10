@@ -3,6 +3,7 @@
 .env.*
 *.pem
 *.key
+public_html/api/config.local.php
 
 # python / cdk
 .venv/

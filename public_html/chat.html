@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chat with your RollBot</title>
+<link rel="icon" type="image/png" sizes="32x32" href="logo_green.png">
+<link rel="apple-touch-icon" href="logo_green.png">
+<link rel="shortcut icon" href="logo_green.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<style>
+    :root {
+        --font-sans: "DM Sans", "Messina Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+        --font-serif: "DM Serif Display", "Messina Serif", Georgia, serif;
+    }
+
+    [data-theme="light"] {
+        --bg:          #f2f4f8;
+        --surface:     #ffffff;
+        --surface-soft:#e8ecf2;
+        --text:        #0b0d12;
+        --text-muted:  #5a6478;
+        --line:        #c8cdd8;
+        --accent:      rgb(15, 224, 130);
+        --accent-soft: rgba(15, 224, 130, 0.12);
+        --bubble-user: #e8ecf2;
+        --bubble-bot:  #ffffff;
+    }
+
+    [data-theme="dark"] {
+        --bg:          #0b0d12;
+        --surface:     #11151d;
+        --surface-soft:#171c27;
+        --text:        #f2f4f8;
+        --text-muted:  #97a0b2;
+        --line:        #1e2535;
+        --accent:      rgb(15, 224, 130);
+        --accent-soft: rgba(15, 224, 130, 0.15);
+        --bubble-user: #171c27;
+        --bubble-bot:  #11151d;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+        margin: 0; height: 100%;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--font-sans);
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        letter-spacing: 0.01em;
+    }
+
+    #app {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        max-width: 800px;
+        margin: 0 auto;
+    }
+
+    header {
+        padding: 1rem 1.25rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .page-logo {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        text-decoration: none;
+    }
+    .page-logo img { width: 28px; height: 28px; }
+    .page-logo span {
+        color: var(--accent);
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        font-size: 1.2rem;
+    }
+    .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+    }
+
+    .icon-btn, #settingsBtn, .back-link {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        color: var(--text-muted);
+        border-radius: 100px;
+        padding: 0.45rem 0.9rem;
+        cursor: pointer;
+        font-family: var(--font-sans);
+        font-size: 0.8rem;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        transition: color 0.2s, border-color 0.2s;
+        text-decoration: none;
+    }
+    .icon-btn:hover, #settingsBtn:hover, .back-link:hover {
+        color: var(--text);
+        border-color: var(--text-muted);
+    }
+    #healthCheckBtn, #settingsBtn { display: none; }
+    #soccerQuestionBtn { display: none !important; }
+    #theme-toggle {
+        width: 2.5rem;
+        height: 2.5rem;
+        justify-content: center;
+        padding: 0;
+    }
+    #theme-toggle .icon-sun,
+    #theme-toggle .icon-moon {
+        display: none;
+        font-size: 0.95rem;
+        line-height: 1;
+    }
+    [data-theme="dark"] #theme-toggle .icon-sun { display: inline-block; }
+    [data-theme="dark"] #theme-toggle .icon-moon { display: none; }
+    [data-theme="light"] #theme-toggle .icon-sun { display: none; }
+    [data-theme="light"] #theme-toggle .icon-moon { display: inline-block; }
+
+    #settings {
+        display: none;
+        padding: 1rem 1.25rem;
+        border-bottom: 1px solid var(--line);
+        gap: 0.7rem;
+        flex-direction: column;
+        background: var(--surface-soft);
+    }
+    #settings.open { display: flex; }
+    #settings label {
+        font-size: 0.72rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        color: var(--text-muted);
+    }
+    #settings input {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        color: var(--text);
+        padding: 0.6rem 0.8rem;
+        border-radius: 8px;
+        font-size: 0.85rem;
+        font-family: var(--font-sans);
+        outline: none;
+        transition: border-color 0.2s;
+    }
+    #settings input:focus { border-color: var(--accent); }
+
+    #messages {
+        flex: 1;
+        overflow-y: auto;
+        padding: 1.25rem;
+    }
+
+    .msg {
+        display: flex;
+        padding: 0.85rem 1.1rem;
+        border-radius: 12px;
+        margin-bottom: 0.7rem;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+        line-height: 1.55;
+        font-size: 0.9rem;
+        border: 1px solid var(--line);
+    }
+    .msg.user { background: var(--bubble-user); }
+    .msg.bot  { background: var(--bubble-bot); }
+    .msg .role {
+        font-weight: 700;
+        margin-right: 0.6rem;
+        color: var(--accent);
+        min-width: 44px;
+    }
+    .msg-content {
+      flex: 1;
+      min-width: 0;
+      word-break: break-word;
+      line-height: 1.6;
+    }
+    .msg-content p {
+      margin: 0 0 0.8rem 0;
+    }
+    .msg-content p:last-child {
+      margin-bottom: 0;
+    }
+    .msg-content h1, .msg-content h2, .msg-content h3, .msg-content h4 {
+      color: var(--accent);
+      margin: 1rem 0 0.5rem 0;
+      font-family: var(--font-serif);
+      font-weight: 600;
+    }
+    .msg-content h3 { font-size: 1.15rem; }
+    .msg-content h4 { font-size: 1.02rem; }
+    .msg-content ul, .msg-content ol {
+      margin: 0.4rem 0 0.8rem 1.4rem;
+      padding: 0;
+    }
+    .msg-content li {
+      margin-bottom: 0.35rem;
+    }
+    .msg-content strong {
+      color: var(--text);
+      font-weight: 700;
+    }
+    .msg-content blockquote {
+      border-left: 3px solid var(--accent);
+      margin: 0.8rem 0;
+      padding: 0.4rem 0.8rem;
+      background: var(--surface-soft);
+      border-radius: 0 8px 8px 0;
+      font-style: italic;
+    }
+    .msg-content table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0.9rem 0;
+      font-size: 0.85rem;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      display: block;
+      overflow-x: auto;
+    }
+    .msg-content th {
+      background: var(--surface-soft);
+      color: var(--accent);
+      font-weight: 700;
+      text-align: left;
+      padding: 0.6rem 0.8rem;
+      border-bottom: 2px solid var(--line);
+    }
+    .msg-content td {
+      padding: 0.55rem 0.8rem;
+      border-bottom: 1px solid var(--line);
+    }
+    .msg-content tr:nth-child(even) {
+      background: rgba(255, 255, 255, 0.02);
+    }
+    [data-theme="light"] .msg-content tr:nth-child(even) {
+      background: rgba(0, 0, 0, 0.02);
+    }
+    .msg-content code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.85em;
+      background: var(--surface-soft);
+      padding: 0.15rem 0.35rem;
+      border-radius: 4px;
+      color: var(--accent);
+    }
+    .msg-content pre {
+      background: var(--surface-soft);
+      padding: 0.8rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      border: 1px solid var(--line);
+    }
+    .msg-content .badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      margin-right: 0.3rem;
+    }
+    .response-details {
+      margin-top: 0.6rem;
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      line-height: 1.45;
+    }
+    .response-details summary {
+      width: fit-content;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-weight: 600;
+      list-style: none;
+    }
+    .response-details summary::-webkit-details-marker { display: none; }
+    .response-details summary::after {
+      content: '\f078';
+      font-family: "Font Awesome 6 Free";
+      font-weight: 900;
+      font-size: 0.65rem;
+      margin-left: 0.45rem;
+    }
+    .response-details[open] summary::after { content: '\f077'; }
+    .response-details dl {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 0.2rem 0.6rem;
+      margin: 0.45rem 0 0;
+    }
+    .response-details dt { font-weight: 600; }
+    .response-details dd { margin: 0; overflow-wrap: anywhere; }
+
+    #welcome {
+        background: var(--accent-soft);
+        border: 1px solid var(--accent);
+        border-radius: 16px;
+        padding: 2.5rem 2rem;
+        text-align: center;
+        margin: 1.5rem auto;
+        max-width: 480px;
+    }
+    #welcome .cs-icon {
+        font-size: 2.6rem;
+        color: var(--accent);
+        margin-bottom: 1rem;
+    }
+    #welcome h2 {
+        font-family: var(--font-serif);
+        font-size: 1.9rem;
+        font-weight: 500;
+        color: var(--text);
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+        margin: 0 0 0.6rem;
+    }
+    #welcome p {
+        font-family: var(--font-sans);
+        color: var(--text-muted);
+        font-size: 1rem;
+        font-weight: 400;
+        line-height: 1.6;
+        letter-spacing: 0.01em;
+        margin: 0;
+    }
+    #welcome span { color: var(--accent); }
+      .suggested-questions {
+        display: grid;
+        gap: 0.45rem;
+        margin-top: 1.25rem;
+        text-align: left;
+      }
+      .suggested-question {
+        width: 100%;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        color: var(--text);
+        cursor: pointer;
+        font: 500 0.82rem/1.35 var(--font-sans);
+        padding: 0.6rem 0.75rem;
+        text-align: left;
+        transition: border-color 0.2s, color 0.2s;
+      }
+      .suggested-question:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+
+    #inputBar {
+        display: flex;
+        gap: 0.6rem;
+        padding: 1rem 1.25rem;
+        border-top: 1px solid var(--line);
+    }
+    #promptInput {
+        flex: 1;
+        resize: none;
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 0.7rem 0.9rem;
+        font-size: 0.9rem;
+        font-family: var(--font-sans);
+        max-height: 160px;
+        outline: none;
+        transition: border-color 0.2s;
+    }
+    #promptInput:focus { border-color: var(--accent); }
+    #sendBtn {
+        background: var(--accent);
+        color: #0b0d12;
+        border: none;
+        border-radius: 10px;
+        padding: 0 1.3rem;
+        cursor: pointer;
+        font-size: 0.9rem;
+        font-family: var(--font-sans);
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        transition: opacity 0.2s, transform 0.1s;
+    }
+    #sendBtn:hover:not(:disabled) { opacity: 0.88; }
+    #sendBtn:active:not(:disabled) { transform: scale(0.98); }
+    #sendBtn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    #status {
+        font-size: 0.72rem;
+        color: var(--text-muted);
+        padding: 0 1.25rem 0.6rem;
+        min-height: 1em;
+    }
+
+    /* Health check modal */
+    #healthOverlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.55);
+        align-items: center;
+        justify-content: center;
+        z-index: 100;
+        padding: 1rem;
+    }
+    #healthOverlay.open { display: flex; }
+    #healthModal {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 1.75rem;
+        max-width: 380px;
+        width: 100%;
+        text-align: center;
+    }
+    #healthModal h3 {
+        font-family: var(--font-serif);
+        font-weight: 500;
+        font-size: 1.3rem;
+        margin: 0 0 1rem;
+        color: var(--text);
+    }
+    #healthModal .health-row {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 0.6rem 0;
+        border-bottom: 1px solid var(--line);
+        text-align: left;
+        font-size: 0.88rem;
+    }
+    #healthModal .health-row:last-of-type { border-bottom: none; }
+    #healthModal .health-icon { width: 1.2rem; text-align: center; }
+    #healthModal .health-icon.ok { color: var(--accent); }
+    #healthModal .health-icon.fail { color: #e0574f; }
+    #healthModal .health-icon.pending { color: var(--text-muted); }
+    #healthModal .health-label { color: var(--text-muted); min-width: 90px; }
+    #healthModal .health-value { color: var(--text); font-weight: 600; }
+    #healthModal .lucky-number {
+        font-family: var(--font-serif);
+        font-size: 2.4rem;
+        color: var(--accent);
+        margin: 0.75rem 0 0.25rem;
+    }
+    #healthModal .health-sentence {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        margin-top: 0.4rem;
+        font-style: italic;
+    }
+    #healthCloseBtn {
+        margin-top: 1.25rem;
+        background: var(--accent);
+        color: #0b0d12;
+        border: none;
+        border-radius: 10px;
+        padding: 0.6rem 1.4rem;
+        cursor: pointer;
+        font-weight: 700;
+        font-family: var(--font-sans);
+    }
+
+    /* Lucky number modal */
+    #luckyOverlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.55);
+        align-items: center;
+        justify-content: center;
+        z-index: 100;
+        padding: 1rem;
+    }
+    #luckyOverlay.open { display: flex; }
+    #luckyModal {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 1.75rem;
+        max-width: 380px;
+        width: 100%;
+        text-align: center;
+    }
+    #luckyModal h3 {
+        font-family: var(--font-serif);
+        font-weight: 500;
+        font-size: 1.3rem;
+        margin: 0 0 1rem;
+        color: var(--text);
+    }
+    #luckyModal .lucky-result {
+        font-family: var(--font-serif);
+        font-size: 2.2rem;
+        color: var(--accent);
+        margin: 0.75rem 0;
+        word-break: break-word;
+    }
+    #luckyModal .lucky-caption {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+        line-height: 1.5;
+        margin-top: 0.25rem;
+    }
+    #luckyModal .lucky-error {
+        color: #e0574f;
+        font-size: 0.85rem;
+    }
+    #luckyCloseBtn {
+        margin-top: 1.25rem;
+        background: var(--accent);
+        color: #0b0d12;
+        border: none;
+        border-radius: 10px;
+        padding: 0.6rem 1.4rem;
+        cursor: pointer;
+        font-weight: 700;
+        font-family: var(--font-sans);
+    }
+
+    /* Soccer question modal */
+    #soccerOverlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.55);
+        align-items: center;
+        justify-content: center;
+        z-index: 100;
+        padding: 1rem;
+    }
+    #soccerOverlay.open { display: flex; }
+    #soccerModal {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 1.75rem;
+        max-width: 380px;
+        width: 100%;
+        text-align: center;
+    }
+    #soccerModal h3 {
+        font-family: var(--font-serif);
+        font-weight: 500;
+        font-size: 1.3rem;
+        margin: 0 0 1rem;
+        color: var(--text);
+    }
+    #soccerInput {
+        width: 100%;
+        resize: none;
+        background: var(--surface-soft);
+        color: var(--text);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 0.7rem 0.9rem;
+        font-size: 0.88rem;
+        font-family: var(--font-sans);
+        outline: none;
+        transition: border-color 0.2s;
+        margin-bottom: 0.9rem;
+    }
+    #soccerInput:focus { border-color: var(--accent); }
+    #soccerSubmitBtn, #soccerAskAgainBtn {
+        background: var(--accent);
+        color: #0b0d12;
+        border: none;
+        border-radius: 10px;
+        padding: 0.6rem 1.4rem;
+        cursor: pointer;
+        font-weight: 700;
+        font-family: var(--font-sans);
+        width: 100%;
+    }
+    .soccer-answer {
+        font-family: var(--font-sans);
+        font-size: 0.9rem;
+        color: var(--text);
+        margin: 0.5rem 0 1.1rem;
+        line-height: 1.55;
+        text-align: left;
+        white-space: pre-wrap;
+        max-height: 260px;
+        overflow-y: auto;
+    }
+    #soccerCloseBtn {
+        margin-top: 1.25rem;
+        background: var(--accent);
+        color: #0b0d12;
+        border: none;
+        border-radius: 10px;
+        padding: 0.6rem 1.4rem;
+        cursor: pointer;
+        font-weight: 700;
+        font-family: var(--font-sans);
+    }
+      .site-footer {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 0.6rem 1.25rem;
+        padding: 0.8rem 1.25rem;
+        border-top: 1px solid var(--line);
+        color: var(--text-muted);
+        font-size: 0.7rem;
+        text-align: center;
+      }
+      .site-footer a { color: var(--text-muted); text-decoration: none; }
+      .site-footer a:hover { color: var(--accent); }
+      .footer-group { display: inline-flex; align-items: center; gap: 0.3rem; }
+      .footer-label { color: var(--text); font-weight: 600; }
+      .social-links { display: inline-flex; align-items: center; gap: 0.6rem; }
+      .social-links a { display: inline-flex; align-items: center; justify-content: center; width: 1.7rem; height: 1.7rem; border: 1px solid var(--line); border-radius: 50%; color: var(--text-muted); font-size: 0.9rem; line-height: 1; transition: color 0.2s, border-color 0.2s, background 0.2s; }
+      .social-links a:hover { border-color: var(--accent); background: var(--accent-soft); }
+      .social-links a i { display: block; }
+      .social-links .substack-icon { width: 0.95rem; height: 0.95rem; display: block; filter: grayscale(1) opacity(0.7); }
+      .social-links a:hover .substack-icon { filter: brightness(0) saturate(100%) invert(71%) sepia(89%) saturate(780%) hue-rotate(96deg) brightness(95%) contrast(90%); }
+      .copyright { flex-basis: 100%; }
+
+      /* ── Mobile (iOS/small screens) ── */
+      @media (max-width: 480px) {
+          header {
+              padding: 0.75rem 0.85rem;
+              flex-wrap: nowrap;
+              gap: 0.4rem;
+          }
+          .page-logo span { font-size: 1rem; }
+          .page-logo img { width: 22px; height: 22px; }
+          .header-actions {
+              gap: 0.35rem;
+              flex-wrap: nowrap;
+          }
+          .icon-btn, #settingsBtn {
+              padding: 0.5rem;
+              width: 2.2rem;
+              height: 2.2rem;
+              justify-content: center;
+          }
+          .icon-btn span, #settingsBtn span { display: none; }
+          #luckyNumberBtn span,
+          #clearConversationBtn span,
+          #soccerQuestionBtn span {
+              display: none;
+          }
+          #inputBar { padding: 0.75rem 0.85rem; }
+          #messages { padding: 0.9rem; }
+          #welcome { padding: 1.75rem 1.25rem; }
+          .site-footer { font-size: 0.65rem; gap: 0.5rem 0.9rem; padding: 0.7rem 0.85rem; }
+      }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <a href="index.html" class="page-logo">
+        <img src="logo_green.png" alt="Roll Logo">
+        <span>ROLL</span>
+    </a>
+    <div class="header-actions">
+        <button class="icon-btn" id="luckyNumberBtn" title="Lucky number"><i class="fas fa-dice"></i> <span data-i18n="luckyNumber">Lucky Number</span></button>
+        <button class="icon-btn" id="healthCheckBtn" title="Check server connection"><i class="fas fa-heart-pulse"></i> <span data-i18n="checkConnection">Check Connection</span></button>
+        <button class="icon-btn" id="clearConversationBtn" title="Clear conversation"><i class="fas fa-trash-can"></i> <span data-i18n="clearConversation">Clear Conversation</span></button>
+        <button class="icon-btn" id="theme-toggle" title="Toggle theme" aria-label="Toggle theme">
+            <i class="fas fa-sun icon-sun"></i>
+            <i class="fas fa-moon icon-moon"></i>
+        </button>
+        <button id="settingsBtn"><i class="fas fa-sliders"></i> <span data-i18n="settings">Settings</span></button>
+    </div>
+  </header>
+
+  <div id="soccerOverlay">
+    <div id="soccerModal">
+        <h3 data-i18n="soccerTitle">Soccer Question</h3>
+        <div id="soccerBody">
+            <textarea id="soccerInput" rows="3" data-i18n-placeholder="soccerPlaceholder" placeholder="Ask something about soccer..."></textarea>
+            <button id="soccerSubmitBtn" data-i18n="submit">Submit</button>
+        </div>
+        <button id="soccerCloseBtn" data-i18n="close">Close</button>
+    </div>
+  </div>
+
+  <div id="luckyOverlay">
+    <div id="luckyModal">
+        <h3 data-i18n="luckyTitle">Your Lucky Number</h3>
+        <div id="luckyBody">
+            <div class="health-row"><i class="fas fa-circle-notch fa-spin health-icon pending"></i><span class="health-label" data-i18n="checking">Checking...</span></div>
+        </div>
+        <button id="luckyCloseBtn" data-i18n="close">Close</button>
+    </div>
+  </div>
+
+  <div id="healthOverlay">
+    <div id="healthModal">
+        <h3 data-i18n="serverCheck">Server Check</h3>
+        <div id="healthBody">
+            <div class="health-row"><i class="fas fa-circle-notch fa-spin health-icon pending"></i><span class="health-label" data-i18n="checking">Checking...</span></div>
+        </div>
+        <button id="healthCloseBtn" data-i18n="close">Close</button>
+    </div>
+  </div>
+
+  <div id="settings">
+    <label for="apiUrl" data-i18n="agentApiUrl">Agent API URL</label>
+    <input id="apiUrl" type="text" placeholder="/api/chat.php">
+  </div>
+
+  <div id="messages">
+    <div id="welcome">
+        <div class="cs-icon"><i class="fas fa-robot"></i></div>
+        <h2 data-i18n="welcomeTitle">Hi, I'm your <span>RollBot</span></h2>
+        <p data-i18n="welcomeText">Ask me which AFORE fits you best and let's plan your retirement.</p>
+      <div class="suggested-questions" aria-label="Suggested questions">
+        <button class="suggested-question" type="button">¿Cómo puedo saber en qué AFORE estoy?</button>
+        <button class="suggested-question" type="button">¿Cuál es la diferencia entre la Ley 97 y la Ley 73?</button>
+        <button class="suggested-question" type="button">¿Cuánto rendimiento generan las AFORE?</button>
+        <button class="suggested-question" type="button">¿Qué son las Siefores Generacionales?</button>
+        <button class="suggested-question" type="button">¿Qué es el retiro programado?</button>
+      </div>
+    </div>
+  </div>
+  <div id="status"></div>
+  <div id="memoryNotice" style="padding: 0 1.25rem 0.6rem; color: var(--text-muted); font-size: 0.72rem;" data-i18n="memoryNotice"></div>
+
+  <div id="inputBar">
+    <textarea id="promptInput" rows="1" placeholder="Ask about AFOREs, contributions, retirement age..." data-i18n-placeholder="promptPlaceholder"></textarea>
+    <button id="sendBtn" data-i18n="send">Send</button>
+  </div>
+  <footer class="site-footer">
+    <span class="footer-group"><span class="footer-label" data-i18n="contact">Contact</span><a href="ms-outlook://compose?to=contact%40chatroll.com.mx">contact@chatroll.com.mx</a></span>
+    <span class="footer-group"><span class="footer-label" data-i18n="location">Location</span>CDMX, Mexico</span>
+    <span class="footer-group"><span class="footer-label" data-i18n="followUs">Follow Us</span>
+      <span class="social-links">
+        <a href="https://github.com" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><i class="fab fa-github"></i></a>
+        <a href="https://substack.com" target="_blank" rel="noopener" aria-label="Substack" title="Substack"><img class="substack-icon" src="https://cdn.simpleicons.org/substack/FF6719" alt=""></a>
+        <a href="https://www.linkedin.com" target="_blank" rel="noopener" aria-label="LinkedIn" title="LinkedIn"><i class="fab fa-linkedin"></i></a>
+        <a href="https://www.instagram.com" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram"><i class="fab fa-instagram"></i></a>
+      </span>
+    </span>
+    <span class="copyright">© 2026 ChatRoll Retirement Solutions. <span data-i18n="rights">All rights reserved.</span></span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  // ── Theme toggle (shared with index.html) ──
+  const root = document.documentElement;
+  const themeBtn = document.getElementById('theme-toggle');
+  const storedTheme = localStorage.getItem('roll-theme');
+  if (storedTheme) root.setAttribute('data-theme', storedTheme);
+
+  themeBtn.addEventListener('click', function () {
+    const current = root.getAttribute('data-theme');
+    const next = current === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    localStorage.setItem('roll-theme', next);
+  });
+
+  const messagesEl = document.getElementById('messages');
+  const promptInput = document.getElementById('promptInput');
+  const sendBtn = document.getElementById('sendBtn');
+  const statusEl = document.getElementById('status');
+  const settingsEl = document.getElementById('settings');
+  const settingsBtn = document.getElementById('settingsBtn');
+  const apiUrlInput = document.getElementById('apiUrl');
+  const welcomeEl = document.getElementById('welcome');
+
+  const STORAGE_KEY = 'agent_chat_settings';
+  const HISTORY_KEY = 'agent_chat_history';
+  const SESSION_KEY = 'agent_chat_session';
+  const language = localStorage.getItem('roll-language') || 'es';
+
+  const translations = {
+    en: {
+      checkConnection: 'Check Connection',
+      clearConversation: 'Clear Conversation',
+      settings: 'Settings',
+      serverCheck: 'Server Check',
+      checking: 'Checking...',
+      close: 'Close',
+      agentApiUrl: 'Agent API URL',
+      modelName: 'Model name',
+      welcomeTitle: "Hi, I'm your <span>RollBot</span>",
+      welcomeText: "Ask me which AFORE fits you best and let's plan your retirement.",
+      promptPlaceholder: 'Ask about AFOREs, contributions, retirement age...',
+      send: 'Send',
+      user: 'You',
+      memoryNotice: 'This chat uses anonymous session memory stored for up to 7 days. Clearing the conversation starts a new session; stored events expire after 7 days. Avoid sharing personal identifiers.',
+      advisorLanguage: 'Answer in English.',
+      contact: 'Contact',
+      location: 'Location',
+      followUs: 'Follow Us',
+      rights: 'All rights reserved.',
+      luckyNumber: 'Lucky Number',
+      luckyTitle: 'Your Lucky Number',
+      luckyError: 'Could not reach the server.',
+      luckyCaption: 'This number was selected uniformly at random between 11 and 99, simulated in Python. The purpose of this window is to test the connection of the page with Python.',
+      soccerQuestion: 'Quick Question',
+      soccerTitle: 'Quick Question',
+      soccerPlaceholder: 'Ask something about soccer...',
+      soccerDefaultQuestion: 'What is an AFORE in Mexico?',
+      submit: 'Submit',
+      askAgain: 'Ask again',
+      soccerThinking: 'Thinking...',
+      soccerError: 'Could not reach the server.'
+    },
+    es: {
+      checkConnection: 'Comprobar conexión',
+      clearConversation: 'Borrar conversación',
+      settings: 'Configuración',
+      serverCheck: 'Estado del servidor',
+      checking: 'Comprobando...',
+      close: 'Cerrar',
+      agentApiUrl: 'URL de la API del agente',
+      modelName: 'Nombre del modelo',
+      welcomeTitle: 'Hola, soy <span>RollBot</span>',
+      welcomeText: 'Pregúntame sobre el sistema de AFORE, las Siefores, las aportaciones, las pensiones y las opciones para tu retiro.',
+      promptPlaceholder: 'Pregunta sobre AFOREs, aportaciones o edad de jubilación...',
+      send: 'Enviar',
+      user: 'Tú',
+      memoryNotice: 'Este chat usa memoria de sesión anónima almacenada hasta por 7 días. Borrar la conversación inicia una sesión nueva; los eventos guardados caducan después de 7 días. Evita compartir identificadores personales.',
+      advisorLanguage: 'Responde en español.',
+      contact: 'Contacto',
+      location: 'Ubicación',
+      followUs: 'Síguenos',
+      rights: 'Todos los derechos reservados.',
+      luckyNumber: 'Número de la suerte',
+      luckyTitle: 'Tu número de la suerte',
+      luckyError: 'No se pudo conectar con el servidor.',
+      luckyCaption: 'Este número se seleccionó de forma uniformemente aleatoria entre 11 y 99, simulado en Python. El propósito de esta ventana es probar la conexión de la página con Python.',
+      soccerQuestion: 'Pregunta rápida',
+      soccerTitle: 'Pregunta rápida',
+      soccerPlaceholder: 'Pregunta algo sobre fútbol...',
+      soccerDefaultQuestion: '¿Qué es una AFORE en México?',
+      submit: 'Enviar',
+      askAgain: 'Preguntar de nuevo',
+      soccerThinking: 'Pensando...',
+      soccerError: 'No se pudo conectar con el servidor.'
+    }
+  };
+  const copy = translations[language] || translations.en;
+  document.documentElement.lang = language;
+  document.title = language === 'es' ? 'Chat Roll - Próximamente' : 'Chat with your RollBot';
+  document.querySelectorAll('[data-i18n]').forEach(element => {
+    element.innerHTML = copy[element.dataset.i18n];
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(element => {
+    element.placeholder = copy[element.dataset.i18nPlaceholder];
+  });
+
+  const SYSTEM_PROMPT = 'You are RollBot, a friendly and knowledgeable financial advisor specialized in the Mexican pension system (AFOREs). ' +
+    'Your job is to help the user pick the best AFORE for their profile and to guide them step by step, from today until their retirement. ' +
+    'Ask clarifying questions about age, salary, current AFORE, and risk tolerance when useful, and give clear, practical, jargon-free recommendations. ' + copy.advisorLanguage;
+
+  localStorage.removeItem(HISTORY_KEY);
+  let history = [];
+  function getSessionId() {
+    let sessionId = sessionStorage.getItem(SESSION_KEY);
+    if (!sessionId) {
+      sessionId = crypto.randomUUID().replaceAll('-', '');
+      sessionStorage.setItem(SESSION_KEY, sessionId);
+    }
+    return sessionId;
+  }
+  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+  if (!saved.apiUrl || saved.apiUrl === 'https://api.chatroll.com.mx' || /localhost|127\.0\.0\.1|ollama/i.test(saved.apiUrl)) {
+    saved.apiUrl = '/api/chat.php';
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+  }
+  apiUrlInput.value = saved.apiUrl || '/api/chat.php';
+
+  function saveSettings() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      apiUrl: apiUrlInput.value.trim()
+    }));
+  }
+  apiUrlInput.addEventListener('change', saveSettings);
+
+  settingsBtn.addEventListener('click', () => settingsEl.classList.toggle('open'));
+
+  const clearConversationBtn = document.getElementById('clearConversationBtn');
+  clearConversationBtn.addEventListener('click', () => {
+    history = [];
+    localStorage.removeItem(HISTORY_KEY);
+    sessionStorage.removeItem(SESSION_KEY);
+    renderAll();
+    promptInput.value = '';
+    promptInput.style.height = 'auto';
+    statusEl.textContent = '';
+  });
+
+  // ── Health check (VPS / Python) ──
+  const healthOverlay = document.getElementById('healthOverlay');
+  const healthBody = document.getElementById('healthBody');
+  const healthCheckBtn = document.getElementById('healthCheckBtn');
+  const healthCloseBtn = document.getElementById('healthCloseBtn');
+
+  function healthCheckUrl() {
+    const apiUrl = apiUrlInput.value.trim().replace(/\/$/, '');
+    if (!apiUrl) return null;
+    return apiUrl + '/healthcheck';
+  }
+
+  function healthRow(iconClass, state, label, value) {
+    return '<div class="health-row"><i class="fas ' + iconClass + ' health-icon ' + state + '"></i>' +
+      '<span class="health-label">' + label + '</span><span class="health-value">' + (value || '') + '</span></div>';
+  }
+
+  healthCheckBtn.addEventListener('click', async () => {
+    healthOverlay.classList.add('open');
+    healthBody.innerHTML = '<div class="health-row"><i class="fas fa-circle-notch fa-spin health-icon pending"></i><span class="health-label">Checking...</span></div>';
+
+    const url = healthCheckUrl();
+    if (!url) {
+      healthBody.innerHTML = healthRow('fa-circle-xmark', 'fail', 'Settings', 'Set the API URL first');
+      return;
+    }
+
+    try {
+      const response = await fetch(url, { method: 'GET' });
+      const data = await response.json();
+
+      let html = '';
+      html += healthRow('fa-server', 'ok', 'Server', 'Reachable');
+      html += healthRow(data.python_ok ? 'fa-check' : 'fa-circle-xmark', data.python_ok ? 'ok' : 'fail', 'Python', data.python_ok ? 'Running' : 'Not running');
+
+      if (data.python_ok && typeof data.number !== 'undefined') {
+        html += '<div class="lucky-number">' + data.number + '</div>';
+        html += '<div class="health-label" style="text-align:center;">Your lucky number</div>';
+      }
+      healthBody.innerHTML = html;
+    } catch (err) {
+      healthBody.innerHTML = healthRow('fa-circle-xmark', 'fail', 'Server', 'Not reachable') +
+        '<div class="health-sentence">Could not reach ' + url + '</div>';
+    }
+  });
+
+  healthCloseBtn.addEventListener('click', () => healthOverlay.classList.remove('open'));
+  healthOverlay.addEventListener('click', (e) => {
+    if (e.target === healthOverlay) healthOverlay.classList.remove('open');
+  });
+
+  // ── Lucky number (runs random_num on the server) ──
+  const luckyOverlay = document.getElementById('luckyOverlay');
+  const luckyBody = document.getElementById('luckyBody');
+  const luckyNumberBtn = document.getElementById('luckyNumberBtn');
+  const luckyCloseBtn = document.getElementById('luckyCloseBtn');
+
+  function luckyNumberUrl() {
+    const apiUrl = apiUrlInput.value.trim().replace(/\/$/, '');
+    if (!apiUrl) return null;
+    return apiUrl + '/lucky-number';
+  }
+
+  luckyNumberBtn.addEventListener('click', async () => {
+    luckyOverlay.classList.add('open');
+    luckyBody.innerHTML = '<div class="health-row"><i class="fas fa-circle-notch fa-spin health-icon pending"></i><span class="health-label">' + copy.checking + '</span></div>';
+
+    const url = luckyNumberUrl();
+    if (!url) {
+      luckyBody.innerHTML = '<div class="lucky-error">' + copy.luckyError + '</div>';
+      return;
+    }
+
+    try {
+      const response = await fetch(url, { method: 'GET' });
+      if (!response.ok) {
+        let serverMessage = '';
+        try {
+          const errorData = await response.json();
+          serverMessage = errorData.message || errorData.error || '';
+        } catch (_) {}
+        if (response.status === 403) {
+          throw new Error(serverMessage || '403 Forbidden: the AWS API rejected the request. Verify AGENT_API_URL and the API deployment.');
+        }
+        throw new Error(serverMessage || 'Request failed: ' + response.status);
+      }
+      const data = await response.json();
+      luckyBody.innerHTML = '<div class="lucky-result">' + data.result + '</div>' +
+        '<div class="lucky-caption">' + copy.luckyCaption + '</div>';
+    } catch (err) {
+      luckyBody.innerHTML = '<div class="lucky-error">' + copy.luckyError + '</div>';
+    }
+  });
+
+  luckyCloseBtn.addEventListener('click', () => luckyOverlay.classList.remove('open'));
+  luckyOverlay.addEventListener('click', (e) => {
+    if (e.target === luckyOverlay) luckyOverlay.classList.remove('open');
+  });
+
+  // ── Quick question (calls run-llm endpoint) ──
+  function runLlmUrl() {
+    const apiUrl = (apiUrlInput.value.trim() || '/api/chat.php').replace(/\/$/, '');
+    return apiUrl + '/run-llm';
+  }
+  const soccerOverlay = document.getElementById('soccerOverlay');
+  const soccerBody = document.getElementById('soccerBody');
+  const soccerQuestionBtn = document.getElementById('soccerQuestionBtn');
+  const soccerCloseBtn = document.getElementById('soccerCloseBtn');
+
+  function renderSoccerForm() {
+    soccerBody.innerHTML = '<textarea id="soccerInput" rows="3" placeholder="' + copy.soccerPlaceholder + '">' + copy.soccerDefaultQuestion + '</textarea>' +
+      '<button id="soccerSubmitBtn">' + copy.submit + '</button>';
+    document.getElementById('soccerSubmitBtn').addEventListener('click', submitSoccerQuestion);
+  }
+
+  async function submitSoccerQuestion() {
+    const input = document.getElementById('soccerInput');
+    const question = input ? input.value.trim() : '';
+    if (!question) return;
+
+    soccerBody.innerHTML = '<div class="health-row"><i class="fas fa-circle-notch fa-spin health-icon pending"></i>' +
+      '<span class="health-label">' + copy.soccerThinking + '</span></div>';
+
+    try {
+      const response = await fetch(runLlmUrl(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: question })
+      });
+
+      let data = null;
+      try {
+        data = await response.json();
+      } catch (parseErr) {
+        data = null;
+      }
+
+      if (!response.ok || (data && data.status === 'error')) {
+        console.error('run-llm error response:', response.status, data);
+        const serverMessage = data && (data.output || data.error || data.message);
+        renderSoccerAnswer(serverMessage || 'Server error (HTTP ' + response.status + '): the VPS did not return a question result.', true);
+        return;
+      }
+
+      const answer = (data && (data.output || data.answer || data.result || data.response)) || copy.soccerError;
+      renderSoccerAnswer(answer);
+    } catch (err) {
+      renderSoccerAnswer(copy.soccerError, true);
+    }
+  }
+
+  function renderSoccerAnswer(answer, isError) {
+    soccerBody.innerHTML = '<div class="soccer-answer' + (isError ? ' lucky-error' : '') + '">' + answer + '</div>' +
+      '<button id="soccerAskAgainBtn">' + copy.askAgain + '</button>';
+    document.getElementById('soccerAskAgainBtn').addEventListener('click', renderSoccerForm);
+  }
+
+  if (soccerQuestionBtn) {
+    soccerQuestionBtn.addEventListener('click', () => {
+      renderSoccerForm();
+      soccerOverlay.classList.add('open');
+    });
+  }
+
+  soccerCloseBtn.addEventListener('click', () => soccerOverlay.classList.remove('open'));
+  soccerOverlay.addEventListener('click', (e) => {
+    if (e.target === soccerOverlay) soccerOverlay.classList.remove('open');
+  });
+
+  function renderMessage(role, content, metadata) {
+    const div = document.createElement('div');
+    div.className = 'msg ' + (role === 'user' ? 'user' : 'bot');
+    const label = document.createElement('span');
+    label.className = 'role';
+    if (role === 'user') {
+      label.textContent = copy.user;
+    } else {
+      const robotIcon = document.createElement('i');
+      robotIcon.className = 'fas fa-robot';
+      robotIcon.title = 'RollBot';
+      robotIcon.setAttribute('aria-label', 'RollBot');
+      label.appendChild(robotIcon);
+    }
+    const body = document.createElement('span');
+    body.className = 'msg-content';
+    if (role === 'user') {
+      body.textContent = content;
+    } else {
+      body.textContent = content || '';
+    }
+    div.appendChild(label);
+    div.appendChild(body);
+    if (role === 'assistant' && metadata) {
+      appendResponseDetails(body, metadata);
+    }
+    messagesEl.appendChild(div);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    return body;
+  }
+
+  function renderAll() {
+    messagesEl.innerHTML = '';
+    if (history.length === 0) {
+      messagesEl.appendChild(welcomeEl);
+    } else {
+      history.forEach(m => renderMessage(m.role, m.content, m.metadata));
+    }
+  }
+  renderAll();
+
+  document.querySelectorAll('.suggested-question').forEach(button => {
+    button.addEventListener('click', () => {
+      promptInput.value = button.textContent;
+      sendMessage();
+    });
+  });
+
+  function appendResponseDetails(container, metadata) {
+    const details = document.createElement('details');
+    details.className = 'response-details';
+    const summary = document.createElement('summary');
+    summary.textContent = 'Detalles de la respuesta multi-agente';
+    const detailsList = document.createElement('dl');
+    const entries = [
+      ['Tiempo de procesamiento', metadata.elapsedSeconds != null ? metadata.elapsedSeconds.toFixed(2) + ' s' : 'No disponible'],
+      ['Especialistas activados', metadata.selectedExperts && metadata.selectedExperts.length ? metadata.selectedExperts.map(e => e.toUpperCase()).join(', ') : (metadata.confidence || 'No disponible')],
+      ['Decisión del Supervisor', metadata.routingReasoning || 'Directa'],
+      ['Arquitectura / Modelo', metadata.modelUsed || 'Multi-Agente'],
+      ['Fuentes y Herramientas', metadata.sourcesUsed && metadata.sourcesUsed.length ? metadata.sourcesUsed.join(', ') : 'No disponibles']
+    ];
+    entries.forEach(([label, value]) => {
+      if (value && value !== 'N/A') {
+        const term = document.createElement('dt');
+        const description = document.createElement('dd');
+        term.textContent = label;
+        description.textContent = value;
+        detailsList.append(term, description);
+      }
+    });
+    details.append(summary, detailsList);
+    container.appendChild(details);
+  }
+
+  promptInput.addEventListener('input', () => {
+    promptInput.style.height = 'auto';
+    promptInput.style.height = Math.min(promptInput.scrollHeight, 160) + 'px';
+  });
+
+  promptInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  });
+  sendBtn.addEventListener('click', sendMessage);
+
+  async function sendMessage() {
+    if (sendBtn.disabled) return;
+    const text = promptInput.value.trim();
+    const apiUrl = apiUrlInput.value.trim().replace(/\/$/, '');
+
+    if (!text) return;
+    if (!apiUrl) {
+      settingsEl.classList.add('open');
+      statusEl.textContent = 'Please set the API URL first.';
+      return;
+    }
+
+    if (history.length === 0 && welcomeEl.parentNode) {
+      messagesEl.removeChild(welcomeEl);
+    }
+
+    history.push({ role: 'user', content: text });
+    renderMessage('user', text);
+
+    promptInput.value = '';
+    promptInput.style.height = 'auto';
+    sendBtn.disabled = true;
+    clearConversationBtn.disabled = true;
+    statusEl.textContent = 'El supervisor está planificando y delegando la consulta...';
+
+    const botBody = renderMessage('bot', '');
+
+    try {
+      const endpoint = apiUrl.endsWith('/ask') ? apiUrl : (
+        apiUrl.endsWith('.php') ? apiUrl : (apiUrl + '/ask')
+      );
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          question: text,
+          session_id: getSessionId()
+        })
+      });
+
+      if (!response.ok) {
+        let serverMessage = '';
+        try {
+          const errorData = await response.json();
+          serverMessage = errorData.message || errorData.error || '';
+        } catch (_) {}
+        if (response.status === 403) {
+          throw new Error(serverMessage || '403 Forbidden: the AWS API rejected the request.');
+        }
+        throw new Error(serverMessage || 'Request failed: ' + response.status);
+      }
+
+      const data = await response.json();
+      const answerText = data.answer || data.final_response;
+      if (typeof answerText !== 'string') {
+        throw new Error('Unexpected response format from Agent API');
+      }
+
+      botBody.textContent = answerText;
+      const metadata = {
+        elapsedSeconds: typeof data.elapsed_seconds === 'number' ? data.elapsed_seconds : null,
+        selectedExperts: Array.isArray(data.selected_experts) ? data.selected_experts : [],
+        routingReasoning: data.routing_reasoning,
+        confidence: data.confidence,
+        modelUsed: data.model_used,
+        sourcesUsed: Array.isArray(data.sources_used) ? data.sources_used : []
+      };
+      appendResponseDetails(botBody, metadata);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+
+      history.push({ role: 'assistant', content: answerText, metadata: metadata });
+      statusEl.textContent = '';
+    } catch (err) {
+      botBody.textContent = 'Error: ' + err.message;
+      statusEl.textContent = 'Could not reach the Agent API. Check the API URL and try again.';
+    } finally {
+      sendBtn.disabled = false;
+      clearConversationBtn.disabled = false;
+    }
+  }
+})();
+</script>
+</body>
+</html>

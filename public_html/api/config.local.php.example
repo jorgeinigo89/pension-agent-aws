@@ -1,0 +1,4 @@
+<?php
+return [
+    'AGENT_API_URL' => 'https://example.execute-api.us-east-2.amazonaws.com/prod',
+];

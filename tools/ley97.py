@@ -4,9 +4,9 @@ Fórmula:
   pensión anual = saldo de la cuenta individual / factor de anualidad a la edad de retiro
   pensión mensual = pensión anual / 12
 
-El factor debe venir de la tabla publicada por CONSAR (Unidad de Renta Vitalicia). La base de
-referencia actual no tiene fuente documentada para esos factores, así que el cálculo se niega
-a dar una cifra salvo que se pida explícitamente con permitir_factor_sin_verificar=True (solo pruebas).
+No se encontró una tabla oficial de factores publicada por CONSAR. Los factores de la base son una
+estimación propia; por eso el resultado siempre se marca como no verificado. Con
+permitir_factor_sin_verificar=False (por defecto) el cálculo se niega a dar una cifra.
 """
 from __future__ import annotations
 
@@ -70,6 +70,8 @@ def calcular_pension_ley97(entrada: dict[str, Any], ruta_base: str | None = None
         "modalidad": modalidad,
         "modalidad_pension": "retiro programado (referencia; renta vitalicia usa la misma base)",
         "factor_anualidad": factor,
+        "factor_verificado": False,
+        "advertencia": "El factor de anualidad es una estimación propia, no una cifra oficial de CONSAR. Confirma la pensión con tu AFORE o con el IMSS.",
         "pension_anual": round(anual, 2),
         "pension_mensual": round(anual / 12, 2),
         "semanas_requeridas": requeridas,

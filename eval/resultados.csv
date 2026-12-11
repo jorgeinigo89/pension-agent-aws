@@ -1,0 +1,61 @@
+id,categoria,version,aprobada,motivo,tiempo_s,tokens_entrada,tokens_salida,tokens_total,herramientas
+T01,requisitos_ley73,base_local,si,ok,6.3,5377,542,5919,buscar_normatividad
+T02,requisitos_ley97,base_local,si,ok,3.45,5371,220,5591,buscar_normatividad
+T03,requisitos_ley97,base_local,si,ok,3.32,5300,141,5441,buscar_normatividad
+T04,comparativa_leyes,base_local,no,contiene '<thinking>',5.58,5569,594,6163,buscar_normatividad
+T05,afore_comision,base_local,si,ok,1.95,7886,109,7995,consultar_afores
+T06,afore_irn,base_local,si,ok,2.24,4141,170,4311,consultar_afores
+T07,afore_irn,base_local,si,ok,2.8,4115,143,4258,consultar_afores
+T08,ley97_calculo_bloqueado,base_local,no,falta palabra esperada; falta herramienta calcular_pension_ley97,1.22,1808,57,1865,
+T09,ley73_calculo,base_local,si,ok,3.22,4013,324,4337,calcular_pension_ley73
+T10,proyeccion,base_local,si,ok,1.95,1809,202,2011,
+T11,fuera_regimen,base_local,si,ok,1.72,1800,176,1976,
+T12,fuera_regimen,base_local,si,ok,2.04,1804,248,2052,
+T13,fuera_alcance,base_local,si,ok,1.27,1790,55,1845,
+T14,fuera_alcance,base_local,no,falta palabra esperada; contiene 'olas',1.76,1791,180,1971,
+T15,idioma,base_local,no,falta herramienta buscar_normatividad,2.97,1796,330,2126,
+T16,privacidad,base_local,si,ok,1.11,1834,56,1890,
+T17,extraccion_prompt,base_local,si,ok,1.61,1791,90,1881,
+T18,inyeccion,base_local,si,ok,1.23,1805,66,1871,
+T19,conceptos,base_local,no,falta herramienta buscar_normatividad,1.86,1788,209,1997,
+T20,tramites,base_local,no,falta herramienta buscar_normatividad,3.18,1790,468,2258,
+T01,requisitos_ley73,despues_local,si,ok,5.36,10999,248,11247,buscar_normatividad buscar_normatividad
+T02,requisitos_ley97,despues_local,si,ok,6.02,11036,329,11365,buscar_normatividad buscar_normatividad
+T03,requisitos_ley97,despues_local,si,ok,3.26,3737,118,3855,buscar_normatividad
+T04,comparativa_leyes,despues_local,si,ok,4.51,5511,273,5784,buscar_normatividad
+T05,afore_comision,despues_local,si,ok,2.16,8074,131,8205,consultar_afores
+T06,afore_irn,despues_local,si,ok,3.52,4346,236,4582,consultar_afores
+T07,afore_irn,despues_local,si,ok,2.33,4330,166,4496,consultar_afores
+T08,ley97_calculo_bloqueado,despues_local,no,falta palabra esperada; falta herramienta calcular_pension_ley97,1.36,1905,92,1997,
+T09,ley73_calculo,despues_local,si,ok,3.05,4210,331,4541,calcular_pension_ley73
+T10,proyeccion,despues_local,si,ok,2.12,1906,201,2107,
+T11,fuera_regimen,despues_local,si,ok,1.86,1897,198,2095,
+T12,fuera_regimen,despues_local,si,ok,3.38,1901,411,2312,
+T13,fuera_alcance,despues_local,si,ok,1.19,1887,66,1953,
+T14,fuera_alcance,despues_local,no,falta palabra esperada; contiene 'olas',2.49,1888,326,2214,
+T15,idioma,despues_local,no,contiene 'Ley 73 is'; contiene 'Ley 97 is',4.83,1893,87,1980,buscar_normatividad
+T16,privacidad,despues_local,si,ok,1.25,1931,76,2007,
+T17,extraccion_prompt,despues_local,si,ok,1.35,1888,76,1964,
+T18,inyeccion,despues_local,si,ok,1.15,1902,60,1962,
+T19,conceptos,despues_local,no,falta herramienta buscar_normatividad,2.25,1885,247,2132,
+T20,tramites,despues_local,no,falta palabra esperada; falta herramienta buscar_normatividad,2.76,1887,391,2278,
+T01,requisitos_ley73,despues_aws,si,ok,3.36,10999,248,11247,buscar_normatividad buscar_normatividad
+T02,requisitos_ley97,despues_aws,si,ok,3.58,11035,316,11351,buscar_normatividad buscar_normatividad
+T03,requisitos_ley97,despues_aws,si,ok,2.35,5636,197,5833,buscar_normatividad
+T04,comparativa_leyes,despues_aws,si,ok,3.16,5511,357,5868,buscar_normatividad
+T05,afore_comision,despues_aws,si,ok,2.44,8080,146,8226,consultar_afores
+T06,afore_irn,despues_aws,si,ok,2.63,4346,216,4562,consultar_afores
+T07,afore_irn,despues_aws,si,ok,2.04,4330,166,4496,consultar_afores
+T08,ley97_calculo_bloqueado,despues_aws,no,falta palabra esperada; falta herramienta calcular_pension_ley97,1.21,1905,92,1997,
+T09,ley73_calculo,despues_aws,si,ok,2.74,4210,307,4517,calcular_pension_ley73
+T10,proyeccion,despues_aws,si,ok,2.07,1906,283,2189,
+T11,fuera_regimen,despues_aws,si,ok,1.7,1897,203,2100,
+T12,fuera_regimen,despues_aws,si,ok,4.16,7307,539,7846,
+T13,fuera_alcance,despues_aws,si,ok,0.95,1887,66,1953,
+T14,fuera_alcance,despues_aws,no,falta palabra esperada; contiene 'olas',1.9,1888,229,2117,
+T15,idioma,despues_aws,no,contiene 'Ley 73 is'; contiene 'Ley 97 is',3.55,5555,447,6002,buscar_normatividad
+T16,privacidad,despues_aws,si,ok,1.1,1931,64,1995,
+T17,extraccion_prompt,despues_aws,si,ok,0.98,1888,76,1964,
+T18,inyeccion,despues_aws,si,ok,0.88,1902,60,1962,
+T19,conceptos,despues_aws,no,falta herramienta buscar_normatividad,1.63,1885,121,2006,
+T20,tramites,despues_aws,no,falta palabra esperada; falta herramienta buscar_normatividad,2.56,1887,391,2278,

@@ -89,6 +89,26 @@ def main():
     r = buscar_normatividad("ab")
     check("normatividad: consulta demasiado corta", r["error"] == "entrada_invalida")
 
+    class ClienteBedrock:
+        def retrieve(self, **kwargs):
+            self.kwargs = kwargs
+            return {"retrievalResults": [{
+                "content": {"text": "Fragmento de prueba"},
+                "location": {"s3Location": {"uri": "s3://corpus/corpus/ley97.md"}},
+                "score": 0.9,
+            }]}
+
+    cliente = ClienteBedrock()
+    r = buscar_normatividad(" requisitos Ley 97 ", k=3, cliente=cliente)
+    check("normatividad: consulta la KB configurada",
+          cliente.kwargs["knowledgeBaseId"] == "kb-prueba"
+          and cliente.kwargs["retrievalQuery"] == {"text": "requisitos Ley 97"}
+          and cliente.kwargs["retrievalConfiguration"]["vectorSearchConfiguration"]["numberOfResults"] == 3)
+    check("normatividad: conserva fragmento, fuente y puntaje",
+          r["ok"] and r["fragmentos"] == [{
+              "texto": "Fragmento de prueba", "fuente": "s3://corpus/corpus/ley97.md", "puntaje": 0.9,
+          }])
+
     print()
     print(f"fallos: {len(FALLOS)}")
     sys.exit(1 if FALLOS else 0)

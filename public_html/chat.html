@@ -109,7 +109,7 @@
         color: var(--text);
         border-color: var(--text-muted);
     }
-    #healthCheckBtn, #settingsBtn { display: none; }
+    #healthCheckBtn, #settingsBtn, #luckyNumberBtn { display: none; }
     #soccerQuestionBtn { display: none !important; }
     #theme-toggle {
         width: 2.5rem;
@@ -673,7 +673,7 @@
         <span>ROLL</span>
     </a>
     <div class="header-actions">
-        <button class="icon-btn" id="luckyNumberBtn" title="Lucky number"><i class="fas fa-dice"></i> <span data-i18n="luckyNumber">Lucky Number</span></button>
+        <button class="icon-btn" id="luckyNumberBtn" title="Lucky number" hidden><i class="fas fa-dice"></i> <span data-i18n="luckyNumber">Lucky Number</span></button>
         <button class="icon-btn" id="healthCheckBtn" title="Check server connection"><i class="fas fa-heart-pulse"></i> <span data-i18n="checkConnection">Check Connection</span></button>
         <button class="icon-btn" id="clearConversationBtn" title="Clear conversation"><i class="fas fa-trash-can"></i> <span data-i18n="clearConversation">Clear Conversation</span></button>
         <button class="icon-btn" id="theme-toggle" title="Toggle theme" aria-label="Toggle theme">
@@ -756,6 +756,7 @@
   </footer>
 </div>
 
+<script src="chat-config.js"></script>
 <script>
 (function () {
   // ── Theme toggle (shared with index.html) ──
@@ -780,7 +781,6 @@
   const apiUrlInput = document.getElementById('apiUrl');
   const welcomeEl = document.getElementById('welcome');
 
-  const STORAGE_KEY = 'agent_chat_settings';
   const HISTORY_KEY = 'agent_chat_history';
   const SESSION_KEY = 'agent_chat_session';
   const language = localStorage.getItem('roll-language') || 'es';
@@ -800,7 +800,7 @@
       promptPlaceholder: 'Ask about AFOREs, contributions, retirement age...',
       send: 'Send',
       user: 'You',
-      memoryNotice: 'This chat uses anonymous session memory stored for up to 7 days. Clearing the conversation starts a new session; stored events expire after 7 days. Avoid sharing personal identifiers.',
+      memoryNotice: 'Test only: conversations are stored for up to 7 days. Clearing the conversation starts a new session but does not delete stored events. Avoid sharing personal or financial information.',
       advisorLanguage: 'Answer in English.',
       contact: 'Contact',
       location: 'Location',
@@ -833,7 +833,7 @@
       promptPlaceholder: 'Pregunta sobre AFOREs, aportaciones o edad de jubilación...',
       send: 'Enviar',
       user: 'Tú',
-      memoryNotice: 'Este chat usa memoria de sesión anónima almacenada hasta por 7 días. Borrar la conversación inicia una sesión nueva; los eventos guardados caducan después de 7 días. Evita compartir identificadores personales.',
+      memoryNotice: 'Solo pruebas: las conversaciones se guardan hasta por 7 días. Borrar la conversación inicia una nueva sesión, pero no elimina los eventos guardados. Evita compartir datos personales o financieros.',
       advisorLanguage: 'Responde en español.',
       contact: 'Contacto',
       location: 'Ubicación',
@@ -877,19 +877,7 @@
     }
     return sessionId;
   }
-  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-  if (!saved.apiUrl || saved.apiUrl === 'https://api.chatroll.com.mx' || /localhost|127\.0\.0\.1|ollama/i.test(saved.apiUrl)) {
-    saved.apiUrl = '/api/chat.php';
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
-  }
-  apiUrlInput.value = saved.apiUrl || '/api/chat.php';
-
-  function saveSettings() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      apiUrl: apiUrlInput.value.trim()
-    }));
-  }
-  apiUrlInput.addEventListener('change', saveSettings);
+  apiUrlInput.value = window.ROLLBOT_CONFIG.apiUrl;
 
   settingsBtn.addEventListener('click', () => settingsEl.classList.toggle('open'));
 
@@ -911,7 +899,7 @@
   const healthCloseBtn = document.getElementById('healthCloseBtn');
 
   function healthCheckUrl() {
-    const apiUrl = apiUrlInput.value.trim().replace(/\/$/, '');
+    const apiUrl = window.ROLLBOT_CONFIG.apiUrl.replace(/\/$/, '');
     if (!apiUrl) return null;
     return apiUrl + '/healthcheck';
   }
@@ -1131,6 +1119,7 @@
       ['Tiempo de procesamiento', metadata.elapsedSeconds != null ? metadata.elapsedSeconds.toFixed(2) + ' s' : 'No disponible'],
       ['Especialistas activados', metadata.selectedExperts && metadata.selectedExperts.length ? metadata.selectedExperts.map(e => e.toUpperCase()).join(', ') : (metadata.confidence || 'No disponible')],
       ['Decisión del Supervisor', metadata.routingReasoning || 'Directa'],
+      ['Tokens usados', metadata.usage ? `${metadata.usage.total_tokens} (entrada ${metadata.usage.input_tokens}, salida ${metadata.usage.output_tokens})` : 'No disponible'],
       ['Arquitectura / Modelo', metadata.modelUsed || 'Multi-Agente'],
       ['Fuentes y Herramientas', metadata.sourcesUsed && metadata.sourcesUsed.length ? metadata.sourcesUsed.join(', ') : 'No disponibles']
     ];
@@ -1163,14 +1152,9 @@
   async function sendMessage() {
     if (sendBtn.disabled) return;
     const text = promptInput.value.trim();
-    const apiUrl = apiUrlInput.value.trim().replace(/\/$/, '');
+    const apiUrl = window.ROLLBOT_CONFIG.apiUrl.replace(/\/$/, '');
 
     if (!text) return;
-    if (!apiUrl) {
-      settingsEl.classList.add('open');
-      statusEl.textContent = 'Please set the API URL first.';
-      return;
-    }
 
     if (history.length === 0 && welcomeEl.parentNode) {
       messagesEl.removeChild(welcomeEl);
@@ -1188,10 +1172,7 @@
     const botBody = renderMessage('bot', '');
 
     try {
-      const endpoint = apiUrl.endsWith('/ask') ? apiUrl : (
-        apiUrl.endsWith('.php') ? apiUrl : (apiUrl + '/ask')
-      );
-      const response = await fetch(endpoint, {
+      const response = await fetch(apiUrl + '/ask', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1225,6 +1206,7 @@
         routingReasoning: data.routing_reasoning,
         confidence: data.confidence,
         modelUsed: data.model_used,
+        usage: data.usage || null,
         sourcesUsed: Array.isArray(data.sources_used) ? data.sources_used : []
       };
       appendResponseDetails(botBody, metadata);

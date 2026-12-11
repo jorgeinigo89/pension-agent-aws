@@ -6,6 +6,7 @@ import unittest
 from datetime import datetime, timezone
 from io import BytesIO
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 os.environ["AWS_EC2_METADATA_DISABLED"] = "true"
@@ -44,12 +45,18 @@ class SessionMemoryTests(unittest.TestCase):
         memory = FakeMemory()
         observed_history = []
 
+        class FakeResult:
+            metrics = SimpleNamespace(accumulated_usage={"inputTokens": 120, "outputTokens": 40, "totalTokens": 160})
+
+            def __str__(self):
+                return "<thinking>User asked about privacy.</thinking>\n\nRespuesta al usuario@example.com"
+
         class FakeAgent:
             async def invoke_async(self, prompt):
                 self.prompt = prompt
-                return "Respuesta al usuario@example.com"
+                return FakeResult()
 
-        def make_agent(messages):
+        def make_agent(messages, trace=None):
             observed_history.append(messages)
             return FakeAgent()
 
@@ -63,6 +70,9 @@ class SessionMemoryTests(unittest.TestCase):
             asyncio.run(agent_app.handler({"prompt": "Hola", "session_id": "f" * 32}))
 
         self.assertNotIn("usuario@example.com", first["answer"])
+        self.assertNotIn("<thinking>", first["answer"])
+        self.assertEqual(first["usage"]["total_tokens"], 160)
+        self.assertGreaterEqual(first["elapsed_seconds"], 0)
         self.assertEqual(observed_history[0], [])
         self.assertEqual([m["role"] for m in observed_history[1]], ["user", "assistant"])
         self.assertNotIn("usuario@example.com", str(memory.events))
@@ -105,16 +115,48 @@ class SessionMemoryTests(unittest.TestCase):
             self.assertEqual(result["statusCode"], 200)
             self.assertEqual(client.asserted_payload, {"prompt": "Hola", "session_id": SESSION})
             invalid = web_handler.handler({
-                "httpMethod": "POST", "body": json.dumps({"question": "Hola"}),
+                "httpMethod": "POST",
+                "body": json.dumps({"question": "Hola"}),
             }, None)
             self.assertEqual(invalid["statusCode"], 400)
+
+    def test_bridge_scopes_memory_by_browser_session(self):
+        class RuntimeClient:
+            def __init__(self):
+                self.sessions = []
+
+            def invoke_agent_runtime(self, **kwargs):
+                self.sessions.append(json.loads(kwargs["payload"])["session_id"])
+                return {"response": BytesIO(b'{"answer":"ok"}')}
+
+        other = "b" * 32
+        client = RuntimeClient()
+        with patch.object(web_handler, "RUNTIME_ARN", "arn"), \
+             patch.object(web_handler, "client", client):
+            for session in (SESSION, other, SESSION):
+                event = {"httpMethod": "POST", "body": json.dumps({"question": "Hola", "session_id": session})}
+                self.assertEqual(web_handler.handler(event, None)["statusCode"], 200)
+        self.assertEqual(client.sessions, [SESSION, other, SESSION])
+
+    def test_bridge_cors_only_allows_configured_origin(self):
+        with patch.object(web_handler, "ALLOWED_ORIGINS", ["https://chatroll.com.mx"]):
+            allowed = web_handler.handler({"httpMethod": "GET", "headers": {"Origin": "https://chatroll.com.mx"}}, None)
+            denied = web_handler.handler({"httpMethod": "GET", "headers": {"origin": "https://example.com"}}, None)
+        self.assertEqual(allowed["headers"]["Access-Control-Allow-Origin"], "https://chatroll.com.mx")
+        self.assertNotIn("Access-Control-Allow-Origin", denied["headers"])
 
     def test_agentcore_http_response_matches_bridge(self):
         memory = FakeMemory()
 
+        class FakeResult:
+            metrics = SimpleNamespace(accumulated_usage={"inputTokens": 1, "outputTokens": 2, "totalTokens": 3})
+
+            def __str__(self):
+                return "Respuesta de prueba"
+
         class FakeAgent:
             async def invoke_async(self, prompt):
-                return "Respuesta de prueba"
+                return FakeResult()
 
         with patch.object(agent_app, "MEMORY_ID", "test-memory"), \
              patch.object(agent_app.boto3, "client", return_value=memory), \
@@ -122,7 +164,13 @@ class SessionMemoryTests(unittest.TestCase):
             with TestClient(agent_app.app) as client:
                 result = client.post("/invocations", json={"prompt": "Hola", "session_id": SESSION})
         self.assertEqual(result.status_code, 200)
-        self.assertEqual(web_handler.extract_answer(result.content), "Respuesta de prueba")
+        payload = web_handler.parse_agent_response(result.content)
+        self.assertEqual(payload["answer"], "Respuesta de prueba")
+        self.assertEqual(payload["usage"]["total_tokens"], 3)
+
+    def test_strip_reasoning_removes_english_thinking_block(self):
+        text = "<thinking>The user asks about Ley 97.</thinking>\n\nLa Ley 97 es..."
+        self.assertEqual(agent_app.strip_reasoning(text), "La Ley 97 es...")
 
 
 if __name__ == "__main__":

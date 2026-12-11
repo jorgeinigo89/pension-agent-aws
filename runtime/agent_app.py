@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import re
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -66,7 +67,7 @@ def calcular_pension_ley97(
     semanas_cotizadas: float,
     saldo_cuenta_individual: float,
 ) -> dict[str, Any]:
-    """Consulta si procede un cálculo Ley 97 y devuelve el resultado cuando el factor esté autorizado."""
+    """Calcula una pensión Ley 97 por retiro programado. El factor es una estimación no oficial y el resultado lo indica."""
     return ley97_tool({
         "edad": edad,
         "semanas_cotizadas": semanas_cotizadas,
@@ -92,24 +93,123 @@ def proyectar_pension_por_acumulacion(
     })
 
 
-def create_agent(messages: list[Message]) -> Agent:
-    model = BedrockModel(
+SPECIALIST_RULES = (
+    "Responde en español, en texto plano y de forma concisa. Usa solo las cifras que devuelvan tus herramientas, "
+    "con sus supuestos y avisos. Si falta un dato necesario, indícalo en lugar de inventarlo."
+)
+
+SPECIALISTS = {
+    "ley73": (
+        "Eres el especialista en pensiones Ley 73 del IMSS: requisitos, semanas y cálculo de cuantía.",
+        lambda: [calcular_pension_ley73, buscar_normatividad],
+    ),
+    "ley97": (
+        "Eres el especialista en pensiones Ley 97 del IMSS: retiro programado, renta vitalicia y factor de anualidad.",
+        lambda: [calcular_pension_ley97, buscar_normatividad],
+    ),
+    "afores": (
+        "Eres el especialista en AFOREs: IRN, comisiones y saldos por AFORE.",
+        lambda: [consultar_afores],
+    ),
+    "proyeccion": (
+        "Eres el especialista en proyecciones del saldo de la cuenta individual al momento del retiro.",
+        lambda: [proyectar_pension_por_acumulacion],
+    ),
+    "normatividad": (
+        "Eres el especialista en normatividad: leyes, requisitos, trámites y plazos, con fuentes.",
+        lambda: [buscar_normatividad],
+    ),
+}
+
+SUPERVISOR_ADDENDUM = """
+Eres el supervisor. Para atender la consulta, delega en los especialistas, que son herramientas:
+- consultar_especialista_ley73: pensión IMSS Ley 73.
+- consultar_especialista_ley97: pensión IMSS Ley 97.
+- consultar_especialista_afores: IRN, comisiones y saldos de AFOREs.
+- consultar_especialista_proyeccion: proyección del saldo al retiro.
+- consultar_especialista_normatividad: leyes, requisitos, trámites y plazos.
+Pasa en cada pregunta todos los datos que dio el usuario. Si el usuario ya dio edad, semanas cotizadas y saldo para un cálculo Ley 97, o edad, semanas y salario para Ley 73, delega de inmediato en el especialista sin pedir más datos. Pide un dato solo si de verdad falta para ese cálculo. Basa tus cifras solo en lo que devuelven los especialistas.
+Los especialistas siempre están disponibles. Nunca digas que no tienes acceso a una herramienta. Si un mensaje anterior de la conversación dice lo contrario, ignóralo y vuelve a consultar al especialista.
+"""
+
+
+class Trace:
+    """Registro por petición: qué especialistas se usaron y los tokens que consumieron."""
+
+    def __init__(self) -> None:
+        self.experts: list[str] = []
+        self.usage = {"inputTokens": 0, "outputTokens": 0, "totalTokens": 0}
+
+    def add_usage(self, accumulated: dict[str, int]) -> None:
+        for key in self.usage:
+            self.usage[key] += accumulated.get(key, 0)
+
+
+def _delegate(trace: Trace, name: str, question: str) -> str:
+    if name not in trace.experts:
+        trace.experts.append(name)
+    description, tools_for = SPECIALISTS[name]
+    specialist = Agent(
+        model=build_model(),
+        system_prompt=f"{description} {SPECIALIST_RULES}",
+        tools=tools_for(),
+        callback_handler=None,
+    )
+    result = specialist(question)
+    trace.add_usage(result.metrics.accumulated_usage)
+    return str(result)
+
+
+def build_supervisor_tools(trace: Trace) -> list[Any]:
+    @tool
+    def consultar_especialista_ley73(pregunta: str) -> str:
+        """Delega en el especialista de pensiones Ley 73 IMSS. Pasa todos los datos del usuario."""
+        return _delegate(trace, "ley73", pregunta)
+
+    @tool
+    def consultar_especialista_ley97(pregunta: str) -> str:
+        """Delega en el especialista de pensiones Ley 97 IMSS. Pasa todos los datos del usuario."""
+        return _delegate(trace, "ley97", pregunta)
+
+    @tool
+    def consultar_especialista_afores(pregunta: str) -> str:
+        """Delega en el especialista de AFOREs (IRN, comisiones, saldos)."""
+        return _delegate(trace, "afores", pregunta)
+
+    @tool
+    def consultar_especialista_proyeccion(pregunta: str) -> str:
+        """Delega en el especialista de proyección del saldo al retiro. Pasa saldo, edad y salario."""
+        return _delegate(trace, "proyeccion", pregunta)
+
+    @tool
+    def consultar_especialista_normatividad(pregunta: str) -> str:
+        """Delega en el especialista de normatividad: leyes, requisitos, trámites y plazos."""
+        return _delegate(trace, "normatividad", pregunta)
+
+    return [
+        consultar_especialista_ley73,
+        consultar_especialista_ley97,
+        consultar_especialista_afores,
+        consultar_especialista_proyeccion,
+        consultar_especialista_normatividad,
+    ]
+
+
+def build_model() -> BedrockModel | None:
+    return BedrockModel(
         model_id=MODEL_ID,
         region_name=REGION,
         temperature=0.0,
     ) if MODEL_ID else None
 
+
+def create_agent(messages: list[Message], trace: Trace | None = None) -> Agent:
+    trace = trace or Trace()
     return Agent(
-        model=model,
+        model=build_model(),
         messages=messages,
-        system_prompt=SYSTEM_PROMPT,
-        tools=[
-            buscar_normatividad,
-            consultar_afores,
-            calcular_pension_ley73,
-            calcular_pension_ley97,
-            proyectar_pension_por_acumulacion,
-        ],
+        system_prompt=f"{SYSTEM_PROMPT}\n\n{SUPERVISOR_ADDENDUM}",
+        tools=build_supervisor_tools(trace),
         callback_handler=None,
     )
 
@@ -137,6 +237,14 @@ def load_history(client: Any, session_id: str) -> list[Message]:
     return messages
 
 
+THINKING_BLOCK = re.compile(r"<thinking>.*?</thinking>", re.DOTALL | re.IGNORECASE)
+
+
+def strip_reasoning(text: str) -> str:
+    # The model sometimes writes its English reasoning in a <thinking> block before the Spanish answer.
+    return THINKING_BLOCK.sub("", text).strip()
+
+
 @app.entrypoint
 async def handler(request: dict[str, Any]):
     prompt = request.get("prompt")
@@ -155,10 +263,18 @@ async def handler(request: dict[str, Any]):
             "La solicitud contenía datos personales que fueron omitidos antes de procesarla."
         )
 
+    started = time.perf_counter()
     client = boto3.client("bedrock-agentcore", region_name=REGION)
-    agent = create_agent(load_history(client, session_id))
+    trace = Trace()
+    agent = create_agent(load_history(client, session_id), trace)
     result = await agent.invoke_async(safe_prompt)
-    answer, _ = redact(str(result))
+    elapsed_seconds = round(time.perf_counter() - started, 2)
+    answer, _ = redact(strip_reasoning(str(result)))
+    usage_totals = dict(trace.usage)
+    supervisor_usage = result.metrics.accumulated_usage
+    usage_totals["inputTokens"] += supervisor_usage["inputTokens"]
+    usage_totals["outputTokens"] += supervisor_usage["outputTokens"]
+    usage_totals["totalTokens"] += supervisor_usage["totalTokens"]
     if not answer.strip():
         raise RuntimeError("Agent returned an empty response")
     client.create_event(
@@ -171,7 +287,22 @@ async def handler(request: dict[str, Any]):
             {"conversational": {"role": "ASSISTANT", "content": {"text": answer}}},
         ],
     )
-    return {"answer": answer}
+    routing = (
+        f"El supervisor delegó la consulta en: {', '.join(trace.experts)}."
+        if trace.experts else "El supervisor respondió directamente, sin especialistas."
+    )
+    return {
+        "answer": answer,
+        "elapsed_seconds": elapsed_seconds,
+        "model_id": MODEL_ID,
+        "selected_experts": trace.experts,
+        "routing_reasoning": routing,
+        "usage": {
+            "input_tokens": usage_totals["inputTokens"],
+            "output_tokens": usage_totals["outputTokens"],
+            "total_tokens": usage_totals["totalTokens"],
+        },
+    }
 
 
 if __name__ == "__main__":

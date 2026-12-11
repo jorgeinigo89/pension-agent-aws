@@ -17,7 +17,8 @@ def calcular_pension_ley73(entrada: dict[str, Any]) -> dict[str, Any]:
 
 
 def calcular_pension_ley97(entrada: dict[str, Any]) -> dict[str, Any]:
-    return _ley97(entrada, ruta_base=os.environ.get("BASE_PATH"))
+    # Los factores son una estimación etiquetada (no hay tabla oficial CONSAR); el resultado lo marca como no verificado.
+    return _ley97(entrada, ruta_base=os.environ.get("BASE_PATH"), permitir_factor_sin_verificar=True)
 
 
 def proyectar_pension_por_acumulacion(entrada: dict[str, Any]) -> dict[str, Any]:

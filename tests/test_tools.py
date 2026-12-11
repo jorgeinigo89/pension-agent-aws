@@ -8,7 +8,7 @@ from pathlib import Path
 from tools.afores import consultar_afores
 from tools.calculos import calcular_pension_ley73, calcular_pension_ley97, proyectar_pension_por_acumulacion
 from tools.common import ToolError, validar_edad, validar_salario_mensual
-from tools.normatividad import buscar_normatividad
+from tools.normatividad import buscar_normatividad, nombres_de_fuentes
 
 RAIZ = Path(__file__).resolve().parent.parent
 FALLOS = []
@@ -108,6 +108,14 @@ def main():
           r["ok"] and r["fragmentos"] == [{
               "texto": "Fragmento de prueba", "fuente": "s3://corpus/corpus/ley97.md", "puntaje": 0.9,
           }])
+    check("normatividad: nombres de fuente únicos y sin duplicados",
+          nombres_de_fuentes({"fragmentos": [
+              {"fuente": "s3://corpus/processed_corpus/FAQ_Banorte.md"},
+              {"fuente": "s3://corpus/processed_corpus/FAQ_Banorte.md"},
+              {"fuente": "s3://corpus/processed_corpus/faq_ley_97.md"},
+              {"fuente": None},
+          ]}) == ["FAQ_Banorte.md", "faq_ley_97.md"]
+          and nombres_de_fuentes({"ok": False, "error": "kb_no_configurada"}) == [])
 
     print()
     print(f"fallos: {len(FALLOS)}")

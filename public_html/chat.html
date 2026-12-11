@@ -1119,9 +1119,9 @@
       ['Tiempo de procesamiento', metadata.elapsedSeconds != null ? metadata.elapsedSeconds.toFixed(2) + ' s' : 'No disponible'],
       ['Especialistas activados', metadata.selectedExperts && metadata.selectedExperts.length ? metadata.selectedExperts.map(e => e.toUpperCase()).join(', ') : (metadata.confidence || 'No disponible')],
       ['Decisión del Supervisor', metadata.routingReasoning || 'Directa'],
+      ['Fuentes y Herramientas', metadata.sourcesUsed && metadata.sourcesUsed.length ? metadata.sourcesUsed.join(', ') : 'Ninguna'],
       ['Tokens usados', metadata.usage ? `${metadata.usage.total_tokens} (entrada ${metadata.usage.input_tokens}, salida ${metadata.usage.output_tokens})` : 'No disponible'],
-      ['Arquitectura / Modelo', metadata.modelUsed || 'Multi-Agente'],
-      ['Fuentes y Herramientas', metadata.sourcesUsed && metadata.sourcesUsed.length ? metadata.sourcesUsed.join(', ') : 'No disponibles']
+      ['Arquitectura / Modelo', metadata.modelUsed || 'Multi-Agente']
     ];
     entries.forEach(([label, value]) => {
       if (value && value !== 'N/A') {

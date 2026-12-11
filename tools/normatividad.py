@@ -43,3 +43,14 @@ def buscar_normatividad(query: str, k: int = 5, cliente: Any | None = None) -> d
         for r in respuesta.get("retrievalResults", [])
     ]
     return ok({"fragmentos": fragmentos})
+
+
+def nombres_de_fuentes(resultado: dict[str, Any]) -> list[str]:
+    """Nombres de archivo únicos (en orden) de los fragmentos recuperados, p. ej. FAQ_Banorte.md."""
+    nombres: list[str] = []
+    for fragmento in resultado.get("fragmentos", []):
+        uri = fragmento.get("fuente") or ""
+        nombre = uri.rsplit("/", 1)[-1]
+        if nombre and nombre not in nombres:
+            nombres.append(nombre)
+    return nombres

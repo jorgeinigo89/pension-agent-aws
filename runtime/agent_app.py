@@ -19,6 +19,7 @@ from tools.calculos import calcular_pension_ley73 as ley73_tool
 from tools.calculos import calcular_pension_ley97 as ley97_tool
 from tools.calculos import proyectar_pension_por_acumulacion as proyeccion_tool
 from tools.normatividad import buscar_normatividad as normatividad_tool
+from tools.normatividad import nombres_de_fuentes
 
 
 app = BedrockAgentCoreApp()
@@ -33,12 +34,6 @@ PROMPT_PATH = Path(os.environ.get("SYSTEM_PROMPT_PATH", ROOT / "prompts" / "syst
 
 with PROMPT_PATH.open("r", encoding="utf-8") as prompt_file:
     SYSTEM_PROMPT = prompt_file.read()
-
-
-@tool
-def buscar_normatividad(query: str, k: int = 5) -> dict[str, Any]:
-    """Busca fragmentos legales y normativos de pensiones e incluye sus fuentes."""
-    return normatividad_tool(query=query, k=k)
 
 
 @tool
@@ -101,23 +96,23 @@ SPECIALIST_RULES = (
 SPECIALISTS = {
     "ley73": (
         "Eres el especialista en pensiones Ley 73 del IMSS: requisitos, semanas y cálculo de cuantía.",
-        lambda: [calcular_pension_ley73, buscar_normatividad],
+        lambda trace: [calcular_pension_ley73, make_buscar_normatividad(trace)],
     ),
     "ley97": (
         "Eres el especialista en pensiones Ley 97 del IMSS: retiro programado, renta vitalicia y factor de anualidad.",
-        lambda: [calcular_pension_ley97, buscar_normatividad],
+        lambda trace: [calcular_pension_ley97, make_buscar_normatividad(trace)],
     ),
     "afores": (
         "Eres el especialista en AFOREs: IRN, comisiones y saldos por AFORE.",
-        lambda: [consultar_afores],
+        lambda trace: [consultar_afores],
     ),
     "proyeccion": (
         "Eres el especialista en proyecciones del saldo de la cuenta individual al momento del retiro.",
-        lambda: [proyectar_pension_por_acumulacion],
+        lambda trace: [proyectar_pension_por_acumulacion],
     ),
     "normatividad": (
         "Eres el especialista en normatividad: leyes, requisitos, trámites y plazos, con fuentes.",
-        lambda: [buscar_normatividad],
+        lambda trace: [make_buscar_normatividad(trace)],
     ),
 }
 
@@ -139,15 +134,34 @@ Los especialistas siempre están disponibles. Nunca digas que no tienes acceso a
 
 
 class Trace:
-    """Registro por petición: qué especialistas se usaron y los tokens que consumieron."""
+    """Registro por petición: qué especialistas se usaron, los tokens que consumieron y las fuentes .md citadas."""
 
     def __init__(self) -> None:
         self.experts: list[str] = []
+        self.sources: list[str] = []
         self.usage = {"inputTokens": 0, "outputTokens": 0, "totalTokens": 0}
 
     def add_usage(self, accumulated: dict[str, int]) -> None:
         for key in self.usage:
             self.usage[key] += accumulated.get(key, 0)
+
+    def add_sources(self, names: list[str]) -> None:
+        for name in names:
+            if name not in self.sources:
+                self.sources.append(name)
+
+
+def make_buscar_normatividad(trace: Trace) -> Any:
+    """Herramienta de búsqueda normativa ligada a la petición actual, para registrar sus fuentes."""
+
+    @tool
+    def buscar_normatividad(query: str, k: int = 5) -> dict[str, Any]:
+        """Busca fragmentos legales y normativos de pensiones e incluye sus fuentes."""
+        resultado = normatividad_tool(query=query, k=k)
+        trace.add_sources(nombres_de_fuentes(resultado))
+        return resultado
+
+    return buscar_normatividad
 
 
 def _delegate(trace: Trace, name: str, question: str) -> str:
@@ -157,7 +171,7 @@ def _delegate(trace: Trace, name: str, question: str) -> str:
     specialist = Agent(
         model=build_model(),
         system_prompt=f"{description} {SPECIALIST_RULES}",
-        tools=tools_for(),
+        tools=tools_for(trace),
         callback_handler=None,
     )
     result = specialist(question)
@@ -243,11 +257,14 @@ def load_history(client: Any, session_id: str) -> list[Message]:
 
 
 THINKING_BLOCK = re.compile(r"<thinking>.*?</thinking>", re.DOTALL | re.IGNORECASE)
+# Source references are returned as sources_used, so the model's own "Fuente: s3://..." lines are removed.
+SOURCE_LINE = re.compile(r"^[ \t]*\**[ \t]*Fuentes?[ \t]*\**[ \t]*:.*$\n?", re.MULTILINE | re.IGNORECASE)
 
 
 def strip_reasoning(text: str) -> str:
     # The model sometimes writes its English reasoning in a <thinking> block before the Spanish answer.
-    return THINKING_BLOCK.sub("", text).strip()
+    text = THINKING_BLOCK.sub("", text)
+    return SOURCE_LINE.sub("", text).strip()
 
 
 @app.entrypoint
@@ -301,6 +318,7 @@ async def handler(request: dict[str, Any]):
         "elapsed_seconds": elapsed_seconds,
         "model_id": MODEL_ID,
         "selected_experts": trace.experts,
+        "sources_used": trace.sources,
         "routing_reasoning": routing,
         "usage": {
             "input_tokens": usage_totals["inputTokens"],

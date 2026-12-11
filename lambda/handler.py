@@ -98,6 +98,7 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
             "elapsed_seconds": payload.get("elapsed_seconds"),
             "usage": payload.get("usage"),
             "selected_experts": payload.get("selected_experts", []),
+            "sources_used": payload.get("sources_used", []),
             "routing_reasoning": payload.get("routing_reasoning"),
         })
     except ClientError as exc:

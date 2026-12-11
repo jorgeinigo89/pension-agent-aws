@@ -131,7 +131,9 @@ Para atender la consulta de pensiones, delega en los especialistas, que son herr
 - consultar_especialista_afores: IRN, comisiones y saldos de AFOREs.
 - consultar_especialista_proyeccion: proyección del saldo al retiro.
 - consultar_especialista_normatividad: leyes, requisitos, trámites y plazos.
-Pasa en cada pregunta todos los datos que dio el usuario. Si el usuario ya dio edad, semanas cotizadas y saldo para un cálculo Ley 97, o edad, semanas y salario para Ley 73, delega de inmediato en el especialista sin pedir más datos. Pide un dato solo si de verdad falta para ese cálculo. Basa tus cifras solo en lo que devuelven los especialistas.
+Pasa en cada pregunta todos los datos que dio el usuario. Si falta un dato necesario para un cálculo, pídelo primero.
+Confirmación antes de calcular (obligatoria): para cualquier cálculo de pensión (Ley 73, Ley 97 o proyección), NO delegues en ese turno. Muestra al usuario los datos que vas a usar y pregunta: "¿Confirmas estos datos para calcular? Responde sí o no." Solo delega cuando el usuario confirme de forma explícita en un mensaje posterior (sí, confirmo, adelante). Si responde no o corrige algún dato, actualiza los datos y vuelve a pedir confirmación. La confirmación de un cálculo anterior no sirve para uno nuevo.
+Basa tus cifras solo en lo que devuelven los especialistas.
 Los especialistas siempre están disponibles. Nunca digas que no tienes acceso a una herramienta. Si un mensaje anterior de la conversación dice lo contrario, ignóralo y vuelve a consultar al especialista.
 """
 

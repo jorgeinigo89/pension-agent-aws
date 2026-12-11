@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "RollBot: arquitectura del agente de pensiones",
+    "subtitle": "Chat en Hostinger → API Gateway → Lambda → AgentCore Runtime (supervisor + 5 especialistas)",
+    "output": ".archify/architecture-rollbot-20261210-191803/rollbot-architecture.html",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    { "id": "usuario", "type": "external", "label": "Usuario", "sublabel": "Navegador, sin login", "pos": [20, 60], "size": [110, 64] },
+    { "id": "hostinger", "type": "frontend", "label": "chat.html", "sublabel": "Hostinger · chatroll.com.mx", "tag": "chat-config.js", "pos": [190, 60], "size": [150, 70] },
+    { "id": "apigw", "type": "cloud", "label": "API Gateway", "sublabel": "POST /ask · 2 rps, burst 5", "pos": [420, 60], "size": [150, 64] },
+    { "id": "lambda", "type": "backend", "label": "Lambda", "sublabel": "lambda/handler.py", "pos": [622, 60], "size": [140, 64] },
+    { "id": "runtime", "type": "backend", "label": "AgentCore Runtime", "sublabel": "supervisor · Strands", "tag": "runtime/agent_app.py", "pos": [832, 60], "size": [180, 76] },
+    { "id": "memory", "type": "database", "label": "AgentCore Memory", "sublabel": "sesiones · 7 días", "pos": [1110, 40], "size": [160, 60] },
+    { "id": "modelo", "type": "cloud", "label": "Amazon Nova Lite", "sublabel": "Bedrock · temperatura 0", "pos": [1110, 130], "size": [160, 60] },
+    { "id": "guardrail", "type": "cloud", "label": "Bedrock Guardrail", "sublabel": "pension-agent-guardrail · sin adjuntar", "pos": [1350, 130], "size": [170, 60] },
+    { "id": "ley73", "type": "backend", "label": "Especialista Ley 73", "sublabel": "cálculo IMSS 73", "pos": [462, 220], "size": [160, 60] },
+    { "id": "ley97", "type": "backend", "label": "Especialista Ley 97", "sublabel": "estimación con factor", "pos": [652, 220], "size": [160, 60] },
+    { "id": "afores", "type": "backend", "label": "Especialista AFOREs", "sublabel": "IRN, comisiones, saldos", "pos": [842, 220], "size": [160, 60] },
+    { "id": "proyeccion", "type": "backend", "label": "Especialista proyección", "sublabel": "saldo al retiro", "pos": [1032, 220], "size": [160, 60] },
+    { "id": "normatividad", "type": "backend", "label": "Especialista normatividad", "sublabel": "leyes y trámites", "pos": [1222, 220], "size": [160, 60] },
+    { "id": "sqlite", "type": "database", "label": "afore_pension.db", "sublabel": "SQLite, solo lectura", "tag": "en la imagen del runtime", "pos": [480, 380], "size": [170, 64] },
+    { "id": "kb", "type": "cloud", "label": "Bedrock Knowledge Base", "sublabel": "D7RULMWZ0B", "pos": [1000, 380], "size": [170, 64] },
+    { "id": "vectores", "type": "database", "label": "S3 Vectors", "sublabel": "almacén de vectores", "pos": [1000, 500], "size": [170, 60] },
+    { "id": "corpus", "type": "cloud", "label": "S3 corpus", "sublabel": "processed_corpus/", "pos": [1230, 380], "size": [150, 60] }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "AWS us-east-2", "wraps": ["apigw", "lambda", "runtime", "memory", "modelo", "ley73", "ley97", "afores", "proyeccion", "normatividad", "guardrail", "sqlite", "kb", "vectores", "corpus"] }
+  ],
+  "connections": [
+    { "id": "usuario-chat", "from": "usuario", "to": "hostinger", "label": "HTTPS", "variant": "emphasis" },
+    { "id": "chat-ask", "from": "hostinger", "to": "apigw", "label": "fetch /ask", "variant": "emphasis" },
+    { "id": "apigw-lambda", "from": "apigw", "to": "lambda", "label": "proxy" },
+    { "id": "lambda-runtime", "from": "lambda", "to": "runtime", "label": "invoke", "variant": "emphasis" },
+    { "id": "runtime-memory", "from": "runtime", "to": "memory", "label": "historial de sesión", "variant": "dashed" },
+    { "id": "runtime-modelo", "from": "runtime", "to": "modelo", "label": "Converse" },
+    { "id": "guardrail-modelo", "from": "guardrail", "to": "modelo", "label": "no adjunto", "variant": "dashed" },
+    { "id": "delega-ley73", "from": "runtime", "to": "ley73", "variant": "dashed" },
+    { "id": "delega-ley97", "from": "runtime", "to": "ley97", "variant": "dashed" },
+    { "id": "delega-afores", "from": "runtime", "to": "afores", "variant": "dashed" },
+    { "id": "delega-proyeccion", "from": "runtime", "to": "proyeccion", "variant": "dashed" },
+    { "id": "delega-normatividad", "from": "runtime", "to": "normatividad", "variant": "dashed" },
+    { "id": "ley97-sqlite", "from": "ley97", "to": "sqlite", "label": "factores" },
+    { "id": "afores-sqlite", "from": "afores", "to": "sqlite", "label": "consulta" },
+    { "id": "normatividad-kb", "from": "normatividad", "to": "kb", "label": "retrieve" },
+    { "id": "kb-vectores", "from": "kb", "to": "vectores", "label": "embeddings" },
+    { "id": "corpus-kb", "from": "corpus", "to": "kb", "label": "ingesta" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Frontend", "items": ["chat.html se sirve desde Hostinger", "chat-config.js define la URL de la API", "La sesión se guarda en sessionStorage"] },
+    { "dot": "emerald", "title": "Supervisor y reglas", "items": ["Filtro de alcance: fuera de tema responde una negativa fija", "Confirmación humana en el chat antes de calcular", "Delegación a 5 especialistas vía consultar_especialista_*"] },
+    { "dot": "amber", "title": "Herramientas", "items": ["Cálculos Ley 73 y Ley 97 en tools/", "Ley 97 usa factores estimados, no oficiales", "buscar_normatividad consulta la Knowledge Base"] },
+    { "dot": "rose", "title": "Pendiente", "items": ["El guardrail de Bedrock está creado pero no se adjunta al modelo", "La API es pública: sin login, solo límite de tasa"] }
+  ]
+}

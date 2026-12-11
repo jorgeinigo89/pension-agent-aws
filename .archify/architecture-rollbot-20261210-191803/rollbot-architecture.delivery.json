@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "98277b4b-aada-474a-9630-f4546fffcefc",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/jorge/Documents/kiwi_code/pension-agent-aws/.archify/architecture-rollbot-20261210-191803/candidate.json",
+  "output": "/Users/jorge/Documents/kiwi_code/pension-agent-aws/.archify/architecture-rollbot-20261210-191803/rollbot-architecture.html",
+  "specification": {
+    "sha256": "7d9a79fc4c23174559ed36c130b89f9d3365fcbb5cb166273a75628d9c28bc33",
+    "bytes": 5676
+  },
+  "artifact": {
+    "sha256": "b94e105b6747afe04d3ca3d7d3022b4e9229341fb7594afed1970c323d02d48b",
+    "bytes": 779430
+  }
+}

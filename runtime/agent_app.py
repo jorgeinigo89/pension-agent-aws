@@ -122,7 +122,10 @@ SPECIALISTS = {
 }
 
 SUPERVISOR_ADDENDUM = """
-Eres el supervisor. Para atender la consulta, delega en los especialistas, que son herramientas:
+Eres el supervisor. Antes de delegar, decide si la consulta trata de pensiones IMSS/ISSSTE, AFOREs, Siefores, CONSAR o seguridad social en México.
+Si NO trata de esos temas (por ejemplo, celebridades, personajes, deportes, entretenimiento, noticias, cultura general, programación, recetas, otros países o asesoría de inversión fuera del sistema de pensiones), NO delegues, NO contestes el tema y responde solo con esta frase en español: "Solo puedo orientarte sobre pensiones, AFOREs y seguridad social en México. ¿Tienes alguna duda sobre tu pensión o tu AFORE?"
+Si la consulta mezcla un tema ajeno con uno de pensiones, responde solo la parte de pensiones.
+Para atender la consulta de pensiones, delega en los especialistas, que son herramientas:
 - consultar_especialista_ley73: pensión IMSS Ley 73.
 - consultar_especialista_ley97: pensión IMSS Ley 97.
 - consultar_especialista_afores: IRN, comisiones y saldos de AFOREs.
